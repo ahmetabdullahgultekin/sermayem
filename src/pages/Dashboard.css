@@ -1,0 +1,34 @@
+/* Dashboard sayfası için responsive ve modern stiller */
+.dashboard-container {
+    min-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 16px;
+}
+
+.dashboard-title {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.dashboard-desc {
+    font-size: 1.1rem;
+    color: #555;
+    text-align: center;
+    max-width: 600px;
+}
+
+@media (max-width: 600px) {
+    .dashboard-title {
+        font-size: 1.3rem;
+    }
+
+    .dashboard-desc {
+        font-size: 0.95rem;
+    }
+}
+

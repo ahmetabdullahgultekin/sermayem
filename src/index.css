@@ -1,0 +1,13 @@
+body {
+    @apply bg-white text-gray-900 min-h-screen;
+}
+
+a {
+    @apply text-blue-600 hover:underline;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    @apply font-bold;
+}
+
+/* Tailwind CSS kaldırıldı */
