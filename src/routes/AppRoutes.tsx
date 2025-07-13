@@ -14,6 +14,8 @@ import GroupOverview from "../pages/GroupOverview";
 import InboxPage from "../pages/InboxPage";
 import ExportPage from "../pages/ExportPage";
 import DeductionManagement from "../pages/DeductionManagement";
+import AnnouncementsPage from "../pages/AnnouncementsPage";
+import GroupSettings from "../pages/GroupSettings";
 
 const AppRoutes = () => {
     const {user, loading} = useAuth();
@@ -64,17 +66,27 @@ const AppRoutes = () => {
 
             {/* Auth gerektiren - Grup Yönetimi */}
             <Route
-                path="/group"
+                path="/group-overview"
                 element={user ? <GroupOverview/> : <Navigate to="/login"/>}
             />
+            <Route
+                path="/group-settings"
+                element={user ? <GroupSettings/> : <Navigate to="/login"/>}
+            />
 
-            {/* Auth gerektiren - Gelen Kutusu */}
+            {/* Auth gerektiren - Mesajlaşma */}
             <Route
                 path="/inbox"
                 element={user ? <InboxPage/> : <Navigate to="/login"/>}
             />
 
-            {/* Auth gerektiren - Rapor Dışa Aktarma */}
+            {/* Auth gerektiren - Duyurular */}
+            <Route
+                path="/announcements"
+                element={user ? <AnnouncementsPage/> : <Navigate to="/login"/>}
+            />
+
+            {/* Auth gerektiren - Dışa Aktarma */}
             <Route
                 path="/export"
                 element={user ? <ExportPage/> : <Navigate to="/login"/>}
@@ -86,7 +98,7 @@ const AppRoutes = () => {
                 element={user ? <DeductionManagement/> : <Navigate to="/login"/>}
             />
 
-            {/* 404 */}
+            {/* 404 Sayfası */}
             <Route path="*" element={<NotFoundPage/>}/>
         </Routes>
     );

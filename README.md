@@ -108,15 +108,15 @@ npm install
 `src/firebase.ts` dosyasını oluştur ve yapılandırmanı buraya ekle:
 
 ```ts
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import {initializeApp} from "firebase/app";
+import {getFirestore} from "firebase/firestore";
+import {getAuth} from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "...",
-  authDomain: "...",
-  projectId: "...",
-  ...
+    apiKey: "...",
+    authDomain: "...",
+    projectId: "...",
+    ...
 };
 
 const app = initializeApp(firebaseConfig);

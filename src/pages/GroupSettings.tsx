@@ -29,8 +29,6 @@ import {
     Typography
 } from "@mui/material";
 import {motion} from "framer-motion";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import SettingsIcon from "@mui/icons-material/Settings";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -234,413 +232,409 @@ const GroupSettings: React.FC = () => {
     };
 
     return (
-        <>
-            <Navbar/>
-            <Container maxWidth="lg" sx={{py: 4}}>
-                <motion.div
-                    initial={{opacity: 0, y: 20}}
-                    animate={{opacity: 1, y: 0}}
-                    transition={{duration: 0.6}}
-                >
-                    {/* Header */}
-                    <Box sx={{mb: 4}}>
-                        <Typography variant="h4" sx={{fontWeight: "bold", mb: 1}}>
-                            Grup Ayarları
-                        </Typography>
-                        <Typography variant="body1" color="text.secondary">
-                            Grup ayarlarını, vardiya türlerini ve ücretleri yönetin
-                        </Typography>
-                    </Box>
+        <Container maxWidth="lg" sx={{py: 4}}>
+            <motion.div
+                initial={{opacity: 0, y: 20}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.6}}
+            >
+                {/* Header */}
+                <Box sx={{mb: 4}}>
+                    <Typography variant="h4" sx={{fontWeight: "bold", mb: 1}}>
+                        Grup Ayarları
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Grup ayarlarını, vardiya türlerini ve ücretleri yönetin
+                    </Typography>
+                </Box>
 
-                    {success && (
-                        <Alert severity="success" sx={{mb: 3}}>
-                            {success}
-                        </Alert>
-                    )}
+                {success && (
+                    <Alert severity="success" sx={{mb: 3}}>
+                        {success}
+                    </Alert>
+                )}
 
-                    {error && (
-                        <Alert severity="error" sx={{mb: 3}}>
-                            {error}
-                        </Alert>
-                    )}
+                {error && (
+                    <Alert severity="error" sx={{mb: 3}}>
+                        {error}
+                    </Alert>
+                )}
 
-                    <Grid container spacing={3}>
-                        {/* General Settings */}
-                        <Grid size={{xs: 12, md: 6}}>
-                            <Card>
-                                <CardContent>
-                                    <Box sx={{display: "flex", alignItems: "center", mb: 3}}>
-                                        <SettingsIcon sx={{mr: 2, color: "#667eea"}}/>
-                                        <Typography variant="h6" sx={{fontWeight: "bold"}}>
-                                            Genel Ayarlar
-                                        </Typography>
-                                    </Box>
+                <Grid container spacing={3}>
+                    {/* General Settings */}
+                    <Grid size={{xs: 12, md: 6}}>
+                        <Card>
+                            <CardContent>
+                                <Box sx={{display: "flex", alignItems: "center", mb: 3}}>
+                                    <SettingsIcon sx={{mr: 2, color: "#667eea"}}/>
+                                    <Typography variant="h6" sx={{fontWeight: "bold"}}>
+                                        Genel Ayarlar
+                                    </Typography>
+                                </Box>
 
-                                    <Grid container spacing={3}>
-                                        <Grid size={{xs: 12}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Grup Adı"
-                                                value={groupSettings.groupName}
-                                                onChange={(e) => handleSettingChange("groupName", e.target.value)}
-                                            />
-                                        </Grid>
-
-                                        <Grid size={{xs: 12, sm: 6}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Varsayılan Sabit Ücret"
-                                                type="number"
-                                                value={groupSettings.baseFee}
-                                                onChange={(e) => handleSettingChange("baseFee", Number(e.target.value))}
-                                                slotProps={{
-                                                    input: {
-                                                        startAdornment: <InputAdornment
-                                                            position="start">₺</InputAdornment>
-                                                    }
-                                                }}
-                                            />
-                                        </Grid>
-
-                                        <Grid size={{xs: 12, sm: 6}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Varsayılan Saatlik Ücret"
-                                                type="number"
-                                                value={groupSettings.hourlyFee}
-                                                onChange={(e) => handleSettingChange("hourlyFee", Number(e.target.value))}
-                                                slotProps={{
-                                                    input: {
-                                                        startAdornment: <InputAdornment
-                                                            position="start">₺</InputAdornment>
-                                                    }
-                                                }}
-                                            />
-                                        </Grid>
-
-                                        <Grid size={{xs: 12, sm: 6}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Toplam Bütçe"
-                                                type="number"
-                                                value={groupSettings.totalBudget}
-                                                onChange={(e) => handleSettingChange("totalBudget", Number(e.target.value))}
-                                                slotProps={{
-                                                    input: {
-                                                        startAdornment: <InputAdornment
-                                                            position="start">₺</InputAdornment>
-                                                    }
-                                                }}
-                                            />
-                                        </Grid>
-
-                                        <Grid size={{xs: 12, sm: 6}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Aylık Bütçe"
-                                                type="number"
-                                                value={groupSettings.monthlyBudget}
-                                                onChange={(e) => handleSettingChange("monthlyBudget", Number(e.target.value))}
-                                                slotProps={{
-                                                    input: {
-                                                        startAdornment: <InputAdornment
-                                                            position="start">₺</InputAdornment>
-                                                    }
-                                                }}
-                                            />
-                                        </Grid>
-                                    </Grid>
-                                </CardContent>
-                            </Card>
-                        </Grid>
-
-                        {/* Permission Settings */}
-                        <Grid size={{xs: 12, md: 6}}>
-                            <Card>
-                                <CardContent>
-                                    <Box sx={{display: "flex", alignItems: "center", mb: 3}}>
-                                        <GroupIcon sx={{mr: 2, color: "#667eea"}}/>
-                                        <Typography variant="h6" sx={{fontWeight: "bold"}}>
-                                            İzin Ayarları
-                                        </Typography>
-                                    </Box>
-
-                                    <Box sx={{display: "flex", flexDirection: "column", gap: 2}}>
-                                        <FormControlLabel
-                                            control={
-                                                <Switch
-                                                    checked={groupSettings.allowMemberInvites}
-                                                    onChange={(e) => handleSettingChange("allowMemberInvites", e.target.checked)}
-                                                />
-                                            }
-                                            label="Üyeler yeni kişi davet edebilir"
-                                        />
-
-                                        <FormControlLabel
-                                            control={
-                                                <Switch
-                                                    checked={groupSettings.autoApproveShifts}
-                                                    onChange={(e) => handleSettingChange("autoApproveShifts", e.target.checked)}
-                                                />
-                                            }
-                                            label="Vardiyalar otomatik onaylansın"
-                                        />
-
-                                        <FormControlLabel
-                                            control={
-                                                <Switch
-                                                    checked={groupSettings.requireTwoSignatures}
-                                                    onChange={(e) => handleSettingChange("requireTwoSignatures", e.target.checked)}
-                                                />
-                                            }
-                                            label="İki imza gerekli"
-                                        />
-
-                                        <FormControlLabel
-                                            control={
-                                                <Switch
-                                                    checked={groupSettings.sendReminders}
-                                                    onChange={(e) => handleSettingChange("sendReminders", e.target.checked)}
-                                                />
-                                            }
-                                            label="Vardiya hatırlatıcıları gönder"
-                                        />
-                                    </Box>
-
-                                    <Box sx={{mt: 3}}>
-                                        <Button
+                                <Grid container spacing={3}>
+                                    <Grid size={{xs: 12}}>
+                                        <TextField
                                             fullWidth
-                                            variant="contained"
-                                            startIcon={<SaveIcon/>}
-                                            onClick={handleSaveSettings}
-                                            disabled={loading}
-                                            sx={{
-                                                background: "linear-gradient(45deg, #667eea, #764ba2)",
-                                                "&:hover": {
-                                                    background: "linear-gradient(45deg, #5a67d8, #6b46c1)"
+                                            label="Grup Adı"
+                                            value={groupSettings.groupName}
+                                            onChange={(e) => handleSettingChange("groupName", e.target.value)}
+                                        />
+                                    </Grid>
+
+                                    <Grid size={{xs: 12, sm: 6}}>
+                                        <TextField
+                                            fullWidth
+                                            label="Varsayılan Sabit Ücret"
+                                            type="number"
+                                            value={groupSettings.baseFee}
+                                            onChange={(e) => handleSettingChange("baseFee", Number(e.target.value))}
+                                            slotProps={{
+                                                input: {
+                                                    startAdornment: <InputAdornment
+                                                        position="start">₺</InputAdornment>
                                                 }
                                             }}
-                                        >
-                                            {loading ? "Kaydediliyor..." : "Ayarları Kaydet"}
-                                        </Button>
+                                        />
+                                    </Grid>
+
+                                    <Grid size={{xs: 12, sm: 6}}>
+                                        <TextField
+                                            fullWidth
+                                            label="Varsayılan Saatlik Ücret"
+                                            type="number"
+                                            value={groupSettings.hourlyFee}
+                                            onChange={(e) => handleSettingChange("hourlyFee", Number(e.target.value))}
+                                            slotProps={{
+                                                input: {
+                                                    startAdornment: <InputAdornment
+                                                        position="start">₺</InputAdornment>
+                                                }
+                                            }}
+                                        />
+                                    </Grid>
+
+                                    <Grid size={{xs: 12, sm: 6}}>
+                                        <TextField
+                                            fullWidth
+                                            label="Toplam Bütçe"
+                                            type="number"
+                                            value={groupSettings.totalBudget}
+                                            onChange={(e) => handleSettingChange("totalBudget", Number(e.target.value))}
+                                            slotProps={{
+                                                input: {
+                                                    startAdornment: <InputAdornment
+                                                        position="start">₺</InputAdornment>
+                                                }
+                                            }}
+                                        />
+                                    </Grid>
+
+                                    <Grid size={{xs: 12, sm: 6}}>
+                                        <TextField
+                                            fullWidth
+                                            label="Aylık Bütçe"
+                                            type="number"
+                                            value={groupSettings.monthlyBudget}
+                                            onChange={(e) => handleSettingChange("monthlyBudget", Number(e.target.value))}
+                                            slotProps={{
+                                                input: {
+                                                    startAdornment: <InputAdornment
+                                                        position="start">₺</InputAdornment>
+                                                }
+                                            }}
+                                        />
+                                    </Grid>
+                                </Grid>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+
+                    {/* Permission Settings */}
+                    <Grid size={{xs: 12, md: 6}}>
+                        <Card>
+                            <CardContent>
+                                <Box sx={{display: "flex", alignItems: "center", mb: 3}}>
+                                    <GroupIcon sx={{mr: 2, color: "#667eea"}}/>
+                                    <Typography variant="h6" sx={{fontWeight: "bold"}}>
+                                        İzin Ayarları
+                                    </Typography>
+                                </Box>
+
+                                <Box sx={{display: "flex", flexDirection: "column", gap: 2}}>
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                checked={groupSettings.allowMemberInvites}
+                                                onChange={(e) => handleSettingChange("allowMemberInvites", e.target.checked)}
+                                            />
+                                        }
+                                        label="Üyeler yeni kişi davet edebilir"
+                                    />
+
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                checked={groupSettings.autoApproveShifts}
+                                                onChange={(e) => handleSettingChange("autoApproveShifts", e.target.checked)}
+                                            />
+                                        }
+                                        label="Vardiyalar otomatik onaylansın"
+                                    />
+
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                checked={groupSettings.requireTwoSignatures}
+                                                onChange={(e) => handleSettingChange("requireTwoSignatures", e.target.checked)}
+                                            />
+                                        }
+                                        label="İki imza gerekli"
+                                    />
+
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                checked={groupSettings.sendReminders}
+                                                onChange={(e) => handleSettingChange("sendReminders", e.target.checked)}
+                                            />
+                                        }
+                                        label="Vardiya hatırlatıcıları gönder"
+                                    />
+                                </Box>
+
+                                <Box sx={{mt: 3}}>
+                                    <Button
+                                        fullWidth
+                                        variant="contained"
+                                        startIcon={<SaveIcon/>}
+                                        onClick={handleSaveSettings}
+                                        disabled={loading}
+                                        sx={{
+                                            background: "linear-gradient(45deg, #667eea, #764ba2)",
+                                            "&:hover": {
+                                                background: "linear-gradient(45deg, #5a67d8, #6b46c1)"
+                                            }
+                                        }}
+                                    >
+                                        {loading ? "Kaydediliyor..." : "Ayarları Kaydet"}
+                                    </Button>
+                                </Box>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+
+                    {/* Shift Types */}
+                    <Grid size={{xs: 12}}>
+                        <Card>
+                            <CardContent>
+                                <Box sx={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    mb: 3
+                                }}>
+                                    <Box sx={{display: "flex", alignItems: "center"}}>
+                                        <AccessTimeIcon sx={{mr: 2, color: "#667eea"}}/>
+                                        <Typography variant="h6" sx={{fontWeight: "bold"}}>
+                                            Vardiya Türleri
+                                        </Typography>
                                     </Box>
-                                </CardContent>
-                            </Card>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<AddIcon/>}
+                                        onClick={handleAddShift}
+                                        sx={{
+                                            background: "linear-gradient(45deg, #10b981, #059669)",
+                                            "&:hover": {
+                                                background: "linear-gradient(45deg, #059669, #047857)"
+                                            }
+                                        }}
+                                    >
+                                        Vardiya Türü Ekle
+                                    </Button>
+                                </Box>
+
+                                <TableContainer>
+                                    <Table>
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell>Vardiya Adı</TableCell>
+                                                <TableCell>Saat Aralığı</TableCell>
+                                                <TableCell>Süre</TableCell>
+                                                <TableCell>Doktor Sayısı</TableCell>
+                                                <TableCell>Sabit Ücret</TableCell>
+                                                <TableCell>Saatlik Ücret</TableCell>
+                                                <TableCell>Toplam Kazanç</TableCell>
+                                                <TableCell>Durum</TableCell>
+                                                <TableCell>İşlemler</TableCell>
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {shiftTypes.map((shift) => (
+                                                <TableRow key={shift.id}>
+                                                    <TableCell>{shift.name}</TableCell>
+                                                    <TableCell>{shift.startTime} - {shift.endTime}</TableCell>
+                                                    <TableCell>{shift.duration} saat</TableCell>
+                                                    <TableCell>{shift.doctorCount} doktor</TableCell>
+                                                    <TableCell>₺{shift.baseFee.toLocaleString()}</TableCell>
+                                                    <TableCell>₺{shift.hourlyFee.toLocaleString()}</TableCell>
+                                                    <TableCell>₺{calculateTotalEarnings(shift).toLocaleString()}</TableCell>
+                                                    <TableCell>
+                                                        <Box
+                                                            sx={{
+                                                                width: 12,
+                                                                height: 12,
+                                                                borderRadius: "50%",
+                                                                backgroundColor: shift.isActive ? "#10b981" : "#ef4444",
+                                                                display: "inline-block"
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <IconButton
+                                                            onClick={() => handleEditShift(shift)}
+                                                            size="small"
+                                                            color="primary"
+                                                        >
+                                                            <EditIcon/>
+                                                        </IconButton>
+                                                        <IconButton
+                                                            onClick={() => handleDeleteShift(shift.id)}
+                                                            size="small"
+                                                            color="error"
+                                                        >
+                                                            <DeleteIcon/>
+                                                        </IconButton>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+                </Grid>
+            </motion.div>
+
+            {/* Add/Edit Shift Dialog */}
+            <Dialog open={shiftDialogOpen} onClose={() => setShiftDialogOpen(false)} maxWidth="md" fullWidth>
+                <DialogTitle>
+                    {editingShift ? "Vardiya Türünü Düzenle" : "Yeni Vardiya Türü Ekle"}
+                </DialogTitle>
+                <DialogContent>
+                    <Grid container spacing={3} sx={{mt: 1}}>
+                        <Grid size={{xs: 12}}>
+                            <TextField
+                                fullWidth
+                                label="Vardiya Adı"
+                                value={newShift.name}
+                                onChange={(e) => handleShiftChange("name", e.target.value)}
+                                placeholder="Gündüz Vardiyası"
+                            />
                         </Grid>
 
-                        {/* Shift Types */}
-                        <Grid size={{xs: 12}}>
-                            <Card>
-                                <CardContent>
-                                    <Box sx={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        mb: 3
-                                    }}>
-                                        <Box sx={{display: "flex", alignItems: "center"}}>
-                                            <AccessTimeIcon sx={{mr: 2, color: "#667eea"}}/>
-                                            <Typography variant="h6" sx={{fontWeight: "bold"}}>
-                                                Vardiya Türleri
-                                            </Typography>
-                                        </Box>
-                                        <Button
-                                            variant="contained"
-                                            startIcon={<AddIcon/>}
-                                            onClick={handleAddShift}
-                                            sx={{
-                                                background: "linear-gradient(45deg, #10b981, #059669)",
-                                                "&:hover": {
-                                                    background: "linear-gradient(45deg, #059669, #047857)"
-                                                }
-                                            }}
-                                        >
-                                            Vardiya Türü Ekle
-                                        </Button>
-                                    </Box>
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <TextField
+                                fullWidth
+                                label="Başlangıç Saati"
+                                type="time"
+                                value={newShift.startTime}
+                                onChange={(e) => handleShiftChange("startTime", e.target.value)}
+                                slotProps={{inputLabel: {shrink: true}}}
+                            />
+                        </Grid>
 
-                                    <TableContainer>
-                                        <Table>
-                                            <TableHead>
-                                                <TableRow>
-                                                    <TableCell>Vardiya Adı</TableCell>
-                                                    <TableCell>Saat Aralığı</TableCell>
-                                                    <TableCell>Süre</TableCell>
-                                                    <TableCell>Doktor Sayısı</TableCell>
-                                                    <TableCell>Sabit Ücret</TableCell>
-                                                    <TableCell>Saatlik Ücret</TableCell>
-                                                    <TableCell>Toplam Kazanç</TableCell>
-                                                    <TableCell>Durum</TableCell>
-                                                    <TableCell>İşlemler</TableCell>
-                                                </TableRow>
-                                            </TableHead>
-                                            <TableBody>
-                                                {shiftTypes.map((shift) => (
-                                                    <TableRow key={shift.id}>
-                                                        <TableCell>{shift.name}</TableCell>
-                                                        <TableCell>{shift.startTime} - {shift.endTime}</TableCell>
-                                                        <TableCell>{shift.duration} saat</TableCell>
-                                                        <TableCell>{shift.doctorCount} doktor</TableCell>
-                                                        <TableCell>₺{shift.baseFee.toLocaleString()}</TableCell>
-                                                        <TableCell>₺{shift.hourlyFee.toLocaleString()}</TableCell>
-                                                        <TableCell>₺{calculateTotalEarnings(shift).toLocaleString()}</TableCell>
-                                                        <TableCell>
-                                                            <Box
-                                                                sx={{
-                                                                    width: 12,
-                                                                    height: 12,
-                                                                    borderRadius: "50%",
-                                                                    backgroundColor: shift.isActive ? "#10b981" : "#ef4444",
-                                                                    display: "inline-block"
-                                                                }}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <IconButton
-                                                                onClick={() => handleEditShift(shift)}
-                                                                size="small"
-                                                                color="primary"
-                                                            >
-                                                                <EditIcon/>
-                                                            </IconButton>
-                                                            <IconButton
-                                                                onClick={() => handleDeleteShift(shift.id)}
-                                                                size="small"
-                                                                color="error"
-                                                            >
-                                                                <DeleteIcon/>
-                                                            </IconButton>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </TableContainer>
-                                </CardContent>
-                            </Card>
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <TextField
+                                fullWidth
+                                label="Bitiş Saati"
+                                type="time"
+                                value={newShift.endTime}
+                                onChange={(e) => handleShiftChange("endTime", e.target.value)}
+                                slotProps={{inputLabel: {shrink: true}}}
+                            />
+                        </Grid>
+
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <TextField
+                                fullWidth
+                                label="Süre (Saat)"
+                                type="number"
+                                value={newShift.duration}
+                                onChange={(e) => handleShiftChange("duration", Number(e.target.value))}
+                            />
+                        </Grid>
+
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <FormControl fullWidth>
+                                <InputLabel>Doktor Sayısı</InputLabel>
+                                <Select
+                                    value={newShift.doctorCount}
+                                    onChange={(e) => handleShiftChange("doctorCount", e.target.value)}
+                                    label="Doktor Sayısı"
+                                >
+                                    <MenuItem value={1}>1 Doktor</MenuItem>
+                                    <MenuItem value={2}>2 Doktor</MenuItem>
+                                    <MenuItem value={3}>3 Doktor</MenuItem>
+                                </Select>
+                            </FormControl>
+                        </Grid>
+
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <TextField
+                                fullWidth
+                                label="Sabit Ücret"
+                                type="number"
+                                value={newShift.baseFee}
+                                onChange={(e) => handleShiftChange("baseFee", Number(e.target.value))}
+                                slotProps={{
+                                    input: {
+                                        startAdornment: <InputAdornment position="start">₺</InputAdornment>
+                                    }
+                                }}
+                            />
+                        </Grid>
+
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <TextField
+                                fullWidth
+                                label="Saatlik Ücret"
+                                type="number"
+                                value={newShift.hourlyFee}
+                                onChange={(e) => handleShiftChange("hourlyFee", Number(e.target.value))}
+                                slotProps={{
+                                    input: {
+                                        startAdornment: <InputAdornment position="start">₺</InputAdornment>
+                                    }
+                                }}
+                            />
+                        </Grid>
+
+                        <Grid size={{xs: 12}}>
+                            <FormControlLabel
+                                control={
+                                    <Switch
+                                        checked={newShift.isActive}
+                                        onChange={(e) => handleShiftChange("isActive", e.target.checked)}
+                                    />
+                                }
+                                label="Vardiya türü aktif"
+                            />
                         </Grid>
                     </Grid>
-                </motion.div>
-
-                {/* Add/Edit Shift Dialog */}
-                <Dialog open={shiftDialogOpen} onClose={() => setShiftDialogOpen(false)} maxWidth="md" fullWidth>
-                    <DialogTitle>
-                        {editingShift ? "Vardiya Türünü Düzenle" : "Yeni Vardiya Türü Ekle"}
-                    </DialogTitle>
-                    <DialogContent>
-                        <Grid container spacing={3} sx={{mt: 1}}>
-                            <Grid size={{xs: 12}}>
-                                <TextField
-                                    fullWidth
-                                    label="Vardiya Adı"
-                                    value={newShift.name}
-                                    onChange={(e) => handleShiftChange("name", e.target.value)}
-                                    placeholder="Gündüz Vardiyası"
-                                />
-                            </Grid>
-
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    fullWidth
-                                    label="Başlangıç Saati"
-                                    type="time"
-                                    value={newShift.startTime}
-                                    onChange={(e) => handleShiftChange("startTime", e.target.value)}
-                                    slotProps={{inputLabel: {shrink: true}}}
-                                />
-                            </Grid>
-
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    fullWidth
-                                    label="Bitiş Saati"
-                                    type="time"
-                                    value={newShift.endTime}
-                                    onChange={(e) => handleShiftChange("endTime", e.target.value)}
-                                    slotProps={{inputLabel: {shrink: true}}}
-                                />
-                            </Grid>
-
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    fullWidth
-                                    label="Süre (Saat)"
-                                    type="number"
-                                    value={newShift.duration}
-                                    onChange={(e) => handleShiftChange("duration", Number(e.target.value))}
-                                />
-                            </Grid>
-
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <FormControl fullWidth>
-                                    <InputLabel>Doktor Sayısı</InputLabel>
-                                    <Select
-                                        value={newShift.doctorCount}
-                                        onChange={(e) => handleShiftChange("doctorCount", e.target.value)}
-                                        label="Doktor Sayısı"
-                                    >
-                                        <MenuItem value={1}>1 Doktor</MenuItem>
-                                        <MenuItem value={2}>2 Doktor</MenuItem>
-                                        <MenuItem value={3}>3 Doktor</MenuItem>
-                                    </Select>
-                                </FormControl>
-                            </Grid>
-
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    fullWidth
-                                    label="Sabit Ücret"
-                                    type="number"
-                                    value={newShift.baseFee}
-                                    onChange={(e) => handleShiftChange("baseFee", Number(e.target.value))}
-                                    slotProps={{
-                                        input: {
-                                            startAdornment: <InputAdornment position="start">₺</InputAdornment>
-                                        }
-                                    }}
-                                />
-                            </Grid>
-
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    fullWidth
-                                    label="Saatlik Ücret"
-                                    type="number"
-                                    value={newShift.hourlyFee}
-                                    onChange={(e) => handleShiftChange("hourlyFee", Number(e.target.value))}
-                                    slotProps={{
-                                        input: {
-                                            startAdornment: <InputAdornment position="start">₺</InputAdornment>
-                                        }
-                                    }}
-                                />
-                            </Grid>
-
-                            <Grid size={{xs: 12}}>
-                                <FormControlLabel
-                                    control={
-                                        <Switch
-                                            checked={newShift.isActive}
-                                            onChange={(e) => handleShiftChange("isActive", e.target.checked)}
-                                        />
-                                    }
-                                    label="Vardiya türü aktif"
-                                />
-                            </Grid>
-                        </Grid>
-                    </DialogContent>
-                    <DialogActions>
-                        <Button onClick={() => setShiftDialogOpen(false)}>
-                            İptal
-                        </Button>
-                        <Button onClick={handleSaveShift} variant="contained">
-                            Kaydet
-                        </Button>
-                    </DialogActions>
-                </Dialog>
-            </Container>
-            <Footer/>
-        </>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setShiftDialogOpen(false)}>
+                        İptal
+                    </Button>
+                    <Button onClick={handleSaveShift} variant="contained">
+                        Kaydet
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Container>
     );
 };
 

@@ -23,8 +23,6 @@ import {
     Typography
 } from "@mui/material";
 import {motion} from "framer-motion";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import CampaignIcon from "@mui/icons-material/Campaign";
 import PriorityHighIcon from "@mui/icons-material/PriorityHigh";
 import InfoIcon from "@mui/icons-material/Info";
@@ -254,7 +252,6 @@ const AnnouncementsPage: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
             <Container maxWidth="lg" sx={{py: 4}}>
                 <motion.div
                     initial={{opacity: 0, y: 20}}
@@ -610,7 +607,6 @@ const AnnouncementsPage: React.FC = () => {
                     </DialogActions>
                 </Dialog>
             </Container>
-            <Footer/>
         </>
     );
 };

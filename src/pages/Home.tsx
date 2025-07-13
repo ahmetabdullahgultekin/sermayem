@@ -3,8 +3,6 @@ import {Avatar, Box, Button, Card, CardContent, Container, Typography} from "@mu
 import Grid from '@mui/material/Grid'; // Updated Grid v2 import
 import {motion} from "framer-motion";
 import {Link} from "react-router-dom";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import HomeIcon from "@mui/icons-material/Home";
 import GroupIcon from "@mui/icons-material/Group";
 import PaymentIcon from "@mui/icons-material/Payment";
@@ -89,8 +87,6 @@ const Home: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
-
             {/* Hero Section - Glassmorphism */}
             <Box
                 sx={{
@@ -512,8 +508,6 @@ const Home: React.FC = () => {
                     </motion.div>
                 </Container>
             </Box>
-
-            <Footer/>
         </>
     );
 };

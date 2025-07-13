@@ -18,8 +18,6 @@ import {
 } from "@mui/material";
 import {motion} from "framer-motion";
 import {useNavigate} from "react-router-dom";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import GroupIcon from "@mui/icons-material/Group";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import PaymentIcon from "@mui/icons-material/Payment";
@@ -97,8 +95,6 @@ const Dashboard: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
-
             {/* Hero Section */}
             <Box
                 sx={{
@@ -456,8 +452,6 @@ const Dashboard: React.FC = () => {
                     </motion.div>
                 </motion.div>
             </Container>
-
-            <Footer/>
         </>
     );
 };

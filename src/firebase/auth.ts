@@ -1,4 +1,5 @@
 import {
+    type AuthError,
     createUserWithEmailAndPassword,
     GoogleAuthProvider,
     onAuthStateChanged,
@@ -34,9 +35,11 @@ export const loginWithEmail = async (
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         return userCredential.user;
-    } catch (error) {
-        console.error("Login error:", error);
-        return null;
+    } catch (error: unknown) {
+        const authError = error as AuthError;
+        console.error("Login error:", authError);
+        // Hatayı yeniden fırlat ki Login.tsx'de yakalanabilsin
+        throw authError;
     }
 };
 
@@ -46,9 +49,11 @@ export const loginWithGoogle = async (): Promise<User | null> => {
         const provider = new GoogleAuthProvider();
         const userCredential = await signInWithPopup(auth, provider);
         return userCredential.user;
-    } catch (error) {
-        console.error("Google login error:", error);
-        return null;
+    } catch (error: unknown) {
+        const authError = error as AuthError;
+        console.error("Google login error:", authError);
+        // Hatayı yeniden fırlat ki Login.tsx'de yakalanabilsin
+        throw authError;
     }
 };
 

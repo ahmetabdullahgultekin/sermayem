@@ -24,8 +24,6 @@ import {
     Typography
 } from "@mui/material";
 import {motion} from "framer-motion";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import EuroIcon from "@mui/icons-material/Euro";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -223,7 +221,6 @@ const DailyEarnings: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
             <Container maxWidth="lg" sx={{py: 4}}>
                 <motion.div
                     initial={{opacity: 0, y: 20}}
@@ -549,7 +546,6 @@ const DailyEarnings: React.FC = () => {
                     </DialogActions>
                 </Dialog>
             </Container>
-            <Footer/>
         </>
     );
 };

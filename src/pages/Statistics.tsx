@@ -19,8 +19,6 @@ import {
     Typography
 } from "@mui/material";
 import {motion} from "framer-motion";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
@@ -95,7 +93,6 @@ const Statistics: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
             <Container maxWidth="lg" sx={{py: 4}}>
                 <motion.div
                     initial={{opacity: 0, y: 20}}
@@ -496,7 +493,6 @@ const Statistics: React.FC = () => {
                     </Grid>
                 </motion.div>
             </Container>
-            <Footer/>
         </>
     );
 };

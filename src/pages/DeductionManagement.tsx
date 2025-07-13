@@ -30,8 +30,6 @@ import {
     Typography
 } from "@mui/material";
 import {motion} from "framer-motion";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -141,7 +139,7 @@ const DeductionManagement: React.FC = () => {
         }
     ]);
 
-    const [newDeduction, setNewDeduction] = useState({
+    const [newDeduction, setNewDeduction] = useState<Omit<Deduction, 'id'>>({
         name: "",
         type: "Vergi",
         calculationType: "percentage",
@@ -299,7 +297,6 @@ const DeductionManagement: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
             <Container maxWidth="lg" sx={{py: 4}}>
                 <motion.div
                     initial={{opacity: 0, y: 20}}
@@ -643,7 +640,6 @@ const DeductionManagement: React.FC = () => {
                     </DialogActions>
                 </Dialog>
             </Container>
-            <Footer/>
         </>
     );
 };

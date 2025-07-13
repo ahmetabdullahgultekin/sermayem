@@ -1,0 +1,28 @@
+User-agent: *
+Allow: /
+
+# SEO friendly paths
+Allow: /dashboard
+Allow: /shift-selection
+Allow: /statistics
+Allow: /group-overview
+Allow: /profile
+Allow: /announcements
+
+# Block sensitive areas
+Disallow: /admin/
+Disallow: /api/
+Disallow: /config/
+Disallow: /firebase/
+Disallow: /src/
+Disallow: /node_modules/
+
+# Sitemap location
+Sitemap: https://sermaye.rollingcatsoftware.com/sitemap.xml
+
+# Crawl delay
+Crawl-delay: 1
+
+# Rolling Cat Software - Professional Web Solutions
+# Contact: info@rollingcatsoftware.com
+# Website: https://rollingcatsoftware.com

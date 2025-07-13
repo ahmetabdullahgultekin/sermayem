@@ -1,14 +1,14 @@
-import React from "react";
+import React from 'react';
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import {Fade} from "@mui/material";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 
 /**
  * Footer componenti: Sayfa altında telif hakkı ve site bilgilerini gösteren modern footer.
- * Fade-in animasyonu ve kalp ikonu ile güzelleştirildi.
+ * Fade-in animasyonu ile güzelleştirildi.
  */
 const Footer: React.FC = () => {
+    const currentYear = new Date().getFullYear();
+
     return (
         <Fade in={true} timeout={1200}>
             <Box
@@ -30,14 +30,70 @@ const Footer: React.FC = () => {
                     }
                 }}
             >
-                <Typography variant="body2" sx={{mb: 1}}>
-                    © {new Date().getFullYear()} Sermayem. Tüm hakları saklıdır.
-                </Typography>
-                <Typography variant="caption"
-                            sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5}}>
-                    Made with <FavoriteIcon sx={{fontSize: 16, color: '#e91e63', animation: 'pulse 2s infinite'}}/> for
-                    better financial management
-                </Typography>
+                <div className="container">
+                    <div className="footer-content">
+                        <div className="footer-section">
+                            <h3 className="footer-title">Sermaye</h3>
+                            <p className="footer-description">
+                                Profesyonel vardiya planlaması, grup yönetimi ve kazanç takibi uygulaması.
+                                Modern teknoloji ve güvenli altyapı ile işinizi kolaylaştırıyoruz.
+                            </p>
+                        </div>
+
+                        <div className="footer-section">
+                            <h4 className="footer-subtitle">Özellikler</h4>
+                            <ul className="footer-links">
+                                <li><a href="/dashboard">Dashboard</a></li>
+                                <li><a href="/shift-selection">Vardiya Seçimi</a></li>
+                                <li><a href="/statistics">İstatistikler</a></li>
+                                <li><a href="/group-overview">Grup Yönetimi</a></li>
+                                <li><a href="/profile">Profil</a></li>
+                            </ul>
+                        </div>
+
+                        <div className="footer-section">
+                            <h4 className="footer-subtitle">Destek</h4>
+                            <ul className="footer-links">
+                                <li><a href="mailto:info@rollingcatsoftware.com">Teknik Destek</a></li>
+                                <li><a href="https://rollingcatsoftware.com/contact">İletişim</a></li>
+                                <li><a href="https://rollingcatsoftware.com/privacy">Gizlilik Politikası</a></li>
+                                <li><a href="https://rollingcatsoftware.com/terms">Kullanım Şartları</a></li>
+                            </ul>
+                        </div>
+
+                        <div className="footer-section">
+                            <h4 className="footer-subtitle">Rolling Cat Software</h4>
+                            <p className="footer-company">
+                                Profesyonel web ve mobil yazılım çözümleri.
+                                Modern teknolojiler ile güvenli, ölçeklenebilir uygulamalar geliştiriyoruz.
+                            </p>
+                            <div className="footer-social">
+                                <a href="https://rollingcatsoftware.com" target="_blank" rel="noopener noreferrer">
+                                    🌐 Website
+                                </a>
+                                <a href="mailto:info@rollingcatsoftware.com">
+                                    📧 E-posta
+                                </a>
+                                <a href="https://github.com/rollingcatsoftware" target="_blank"
+                                   rel="noopener noreferrer">
+                                    🐱 GitHub
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="footer-bottom">
+                        <p>
+                            © {currentYear} <strong>Rolling Cat Software</strong>. Tüm hakları saklıdır.
+                        </p>
+                        <p className="footer-version">
+                            Sermaye v1.0.0 - Profesyonel Vardiya Yönetimi Çözümü
+                        </p>
+                        <p className="footer-tech">
+                            React • TypeScript • Firebase • Modern Web Technologies
+                        </p>
+                    </div>
+                </div>
             </Box>
         </Fade>
     );

@@ -65,7 +65,7 @@ const Navbar: React.FC = () => {
                 <Typography
                     variant="h6"
                     component={Link}
-                    to="/dashboard"
+                    to="/home"
                     sx={{
                         flexGrow: 1,
                         textDecoration: "none",

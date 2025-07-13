@@ -1,21 +1,98 @@
 {
-  "name": "Sermaye App",
+  "name": "Sermaye - Vardiya ve Grup Yönetimi | Rolling Cat Software",
   "short_name": "Sermaye",
-  "start_url": ".",
+  "description": "Rolling Cat Software tarafından geliştirilen profesyonel vardiya planlaması, grup yönetimi ve kazanç takibi uygulaması. Modern teknoloji, güvenli altyapı.",
+  "start_url": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#1976d2",
-  "description": "Vardiya ve grup yönetimi uygulaması.",
+  "theme_color": "#2563eb",
+  "lang": "tr",
+  "scope": "/",
+  "categories": [
+    "productivity",
+    "business",
+    "finance",
+    "utilities"
+  ],
+  "developer": {
+    "name": "Rolling Cat Software",
+    "url": "https://rollingcatsoftware.com",
+    "email": "info@rollingcatsoftware.com"
+  },
   "icons": [
     {
-      "src": "vite.svg",
+      "src": "/favicon-192x192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "vite.svg",
+      "src": "/favicon-512x512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Sermaye Dashboard - Profesyonel Vardiya Yönetimi"
+    },
+    {
+      "src": "/screenshot-mobile.png",
+      "sizes": "375x812",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Sermaye Mobil - Her Yerde Erişim"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Ana Sayfa",
+      "description": "Ana dashboard ve genel bakış sayfası",
+      "url": "/dashboard",
+      "icons": [
+        {
+          "src": "/icons/dashboard.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Vardiya Seçimi",
+      "short_name": "Vardiya",
+      "description": "Vardiya planlaması ve seçim işlemleri",
+      "url": "/shift-selection",
+      "icons": [
+        {
+          "src": "/icons/shift.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "İstatistikler",
+      "short_name": "Stats",
+      "description": "Detaylı istatistikler ve raporlar",
+      "url": "/statistics",
+      "icons": [
+        {
+          "src": "/icons/stats.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "web",
+      "url": "https://rollingcatsoftware.com",
+      "id": "rolling-cat-software-main"
     }
   ]
 }

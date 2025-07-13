@@ -19,6 +19,8 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import GoogleIcon from "@mui/icons-material/Google";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import EmailIcon from "@mui/icons-material/Email";
+import {loginWithEmail, loginWithGoogle} from "../firebase/auth";
+import type {AuthError} from "firebase/auth";
 import "./Login.css";
 
 const Login: React.FC = () => {
@@ -29,32 +31,66 @@ const Login: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
+    const getErrorMessage = (errorCode: string) => {
+        switch (errorCode) {
+            case 'auth/user-not-found':
+                return 'Bu e-posta adresi ile kayıtlı kullanıcı bulunamadı';
+            case 'auth/wrong-password':
+                return 'Şifre hatalı';
+            case 'auth/invalid-email':
+                return 'Geçersiz e-posta adresi';
+            case 'auth/user-disabled':
+                return 'Bu hesap devre dışı bırakılmış';
+            case 'auth/too-many-requests':
+                return 'Çok fazla başarısız giriş denemesi. Lütfen daha sonra tekrar deneyin';
+            case 'auth/network-request-failed':
+                return 'Bağlantı hatası. İnternet bağlantınızı kontrol edin';
+            case 'auth/invalid-credential':
+                return 'E-posta veya şifre hatalı';
+            default:
+                return 'Giriş yapılırken bir hata oluştu';
+        }
+    };
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
         setError("");
 
-        // Mock login logic
         try {
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            if (email === "test@example.com" && password === "password") {
+            const user = await loginWithEmail(email, password);
+            if (user) {
                 navigate("/dashboard");
             } else {
                 setError("E-posta veya şifre hatalı");
             }
-        } catch {
-            setError("Giriş yapılırken bir hata oluştu");
+        } catch (error: unknown) {
+            const authError = error as AuthError;
+            console.error("Login error:", authError);
+            setError(getErrorMessage(authError.code));
         } finally {
             setLoading(false);
         }
     };
 
-    const handleGoogleLogin = () => {
-        // Mock Google login
+    const handleGoogleLogin = async () => {
         setLoading(true);
-        setTimeout(() => {
-            navigate("/dashboard");
-        }, 1000);
+        setError("");
+
+        try {
+            const user = await loginWithGoogle();
+            if (user) {
+                navigate("/dashboard");
+            } else {
+                setError("Google ile giriş yapılırken bir hata oluştu");
+            }
+        } catch (error: unknown) {
+            const authError = error as AuthError;
+            console.error("Google login error:", authError);
+            setError(getErrorMessage(authError.code));
+        } finally {
+            setLoading(false);
+        }
     };
 
     const containerVariants = {

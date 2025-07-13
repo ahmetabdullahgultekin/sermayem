@@ -23,8 +23,6 @@ import {
     Typography
 } from "@mui/material";
 import {motion} from "framer-motion";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import PreviewIcon from "@mui/icons-material/Preview";
@@ -129,7 +127,6 @@ const ExportPage: React.FC = () => {
 
     return (
         <>
-            <Navbar/>
             <Container maxWidth="lg" sx={{py: 4}}>
                 <motion.div
                     initial={{opacity: 0, y: 20}}
@@ -499,7 +496,6 @@ const ExportPage: React.FC = () => {
                     </Grid>
                 </motion.div>
             </Container>
-            <Footer/>
         </>
     );
 };
