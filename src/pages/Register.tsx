@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 import {
     Alert,
     Autocomplete,
@@ -26,6 +26,12 @@ import {
 import {motion} from "framer-motion";
 import {useNavigate} from "react-router-dom";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
+import {createUserWithEmailAndPassword} from "firebase/auth";
+import {auth} from "../firebase/firebase";
+import {createUser} from "../services/user.service";
+import {getActiveGroups} from "../services/group.service";
+import type {Group} from "../types/group";
+import {Title, UserRole} from "../types/enums";
 import "./Register.css";
 
 const Register: React.FC = () => {
@@ -51,6 +57,8 @@ const Register: React.FC = () => {
     });
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [availableGroups, setAvailableGroups] = useState<Group[]>([]);
+    const [loadingGroups, setLoadingGroups] = useState(false);
     const navigate = useNavigate();
 
     const steps = ["Kişisel Bilgiler", "Çalışma Bilgileri", "Grup Seçimi"];
@@ -72,11 +80,21 @@ const Register: React.FC = () => {
         "Kadın Hastalıkları", "Genel Cerrahi", "Kulak Burun Boğaz", "Göz Hastalıkları"
     ];
 
-    const mockGroups = [
-        {name: "Ankara Şehir Hastanesi Kardiyoloji", members: 12},
-        {name: "Gazi Hastanesi Nöroloji", members: 8},
-        {name: "Hacettepe Hastanesi İç Hastalıkları", members: 15}
-    ];
+    useEffect(() => {
+        loadAvailableGroups();
+    }, []);
+
+    const loadAvailableGroups = async () => {
+        setLoadingGroups(true);
+        try {
+            const groups = await getActiveGroups();
+            setAvailableGroups(groups);
+        } catch (error) {
+            console.error('Error loading groups:', error);
+        } finally {
+            setLoadingGroups(false);
+        }
+    };
 
     const handleInputChange = (field: string, value: string | boolean) => {
         setFormData(prev => ({...prev, [field]: value}));
@@ -99,11 +117,47 @@ const Register: React.FC = () => {
         setError("");
 
         try {
-            // Mock registration logic
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            // Form validasyonu
+            if (formData.password !== formData.confirmPassword) {
+                setError("Şifreler eşleşmiyor");
+                return;
+            }
+
+            if (!formData.agreedToTerms) {
+                setError("Kullanım şartlarını kabul etmelisiniz");
+                return;
+            }
+
+            // Firebase Auth ile kullanıcı oluştur
+            const userCredential = await createUserWithEmailAndPassword(
+                auth,
+                formData.email,
+                formData.password
+            );
+
+            // Firestore'a kullanıcı profili kaydet
+            await createUser({
+                id: userCredential.user.uid,
+                email: formData.email,
+                fullName: formData.fullName,
+                title: formData.title as Title,
+                role: formData.role as UserRole,
+                groupId: formData.groupSelection === "new" ? -1 : parseInt(formData.groupSelection) || -1,
+                city: formData.city,
+                district: formData.district,
+                hospital: formData.hospital,
+                department: formData.branch,
+                emailVerified: false,
+                showTitlePublicly: true,
+                phoneNumber: formData.phone
+            });
+
+            // Başarılı kayıt sonrası dashboard'a yönlendir
             navigate("/dashboard");
-        } catch {
-            setError("Kayıt işlemi sırasında bir hata oluştu");
+        } catch (error: unknown) {
+            console.error("Registration error:", error);
+            const errorMessage = error instanceof Error ? error.message : "Kayıt işlemi sırasında bir hata oluştu";
+            setError(errorMessage);
         } finally {
             setLoading(false);
         }
@@ -353,31 +407,43 @@ const Register: React.FC = () => {
                                 <Typography variant="body2" color="text.secondary" sx={{mb: 2}}>
                                     Mevcut Gruplar
                                 </Typography>
-                                {mockGroups.map((group, index) => (
-                                    <Paper
-                                        key={index}
-                                        sx={{
-                                            p: 2,
-                                            mb: 2,
-                                            cursor: "pointer",
-                                            "&:hover": {backgroundColor: "#f5f5f5"}
-                                        }}
-                                    >
-                                        <Box sx={{
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center"
-                                        }}>
-                                            <Typography variant="body1">{group.name}</Typography>
-                                            <Chip
-                                                label={`${group.members} üye`}
-                                                size="small"
-                                                color="primary"
-                                                variant="outlined"
-                                            />
-                                        </Box>
-                                    </Paper>
-                                ))}
+                                {loadingGroups ? (
+                                    <Typography>Gruplar yükleniyor...</Typography>
+                                ) : availableGroups.length === 0 ? (
+                                    <Typography>Henüz aktif grup bulunmuyor.</Typography>
+                                ) : (
+                                    availableGroups.map((group) => (
+                                        <Paper
+                                            key={group.id}
+                                            sx={{
+                                                p: 2,
+                                                mb: 2,
+                                                cursor: "pointer",
+                                                "&:hover": {backgroundColor: "#f5f5f5"}
+                                            }}
+                                            onClick={() => handleInputChange("groupSelection", group.id.toString())}
+                                        >
+                                            <Box sx={{
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                alignItems: "center"
+                                            }}>
+                                                <Box>
+                                                    <Typography variant="body1">{group.name}</Typography>
+                                                    <Typography variant="caption" color="text.secondary">
+                                                        {group.hospital} • {group.city}
+                                                    </Typography>
+                                                </Box>
+                                                <Chip
+                                                    label="Grup"
+                                                    size="small"
+                                                    color="primary"
+                                                    variant="outlined"
+                                                />
+                                            </Box>
+                                        </Paper>
+                                    ))
+                                )}
                             </Grid>
                         )}
 

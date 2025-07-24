@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Box,
     Button,
@@ -19,6 +19,9 @@ import {
 } from "@mui/material";
 import {motion} from "framer-motion";
 import type {SelectChangeEvent} from "@mui/material/Select";
+import {useAuth} from "../hooks/useAuth";
+import {addDoc, collection, getDocs, query, where} from 'firebase/firestore';
+import {db} from '../firebase/firebase';
 
 interface Shift {
     id: number;
@@ -31,47 +34,67 @@ interface Shift {
     isBooked: boolean;
     doctorName?: string;
     notes?: string;
+    groupId: number;
 }
 
 const ShiftSelection: React.FC = () => {
+    const {userProfile} = useAuth();
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [filterType, setFilterType] = useState("all");
     const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
     const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
     const [bookingNotes, setBookingNotes] = useState("");
+    const [shifts, setShifts] = useState<Shift[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const [shifts, setShifts] = useState<Shift[]>([
-        {
-            id: 1,
-            date: "2023-10-01",
-            type: "Gündüz",
-            startTime: "08:00",
-            endTime: "16:00",
-            duration: 8,
-            fee: 2500,
-            isBooked: false
-        },
-        {
-            id: 2,
-            date: "2023-10-01",
-            type: "Gece",
-            startTime: "20:00",
-            endTime: "08:00",
-            duration: 12,
-            fee: 3500,
-            isBooked: false
-        },
-        {
-            id: 3,
-            date: "2023-10-02",
-            type: "Mesai",
-            startTime: "16:00",
-            endTime: "20:00",
-            duration: 4,
-            fee: 1500,
-            isBooked: false
+    const loadAvailableShifts = useCallback(async () => {
+        if (!userProfile?.groupId) return;
+
+        try {
+            setLoading(true);
+            // Grup vardiyalarını getir
+            const shiftsQuery = query(
+                collection(db, 'shifts'),
+                where('groupId', '==', userProfile.groupId),
+                where('isActive', '==', true)
+            );
+            const shiftsSnapshot = await getDocs(shiftsQuery);
+
+            // Mevcut atamalar için kontrol
+            const assignmentsQuery = query(
+                collection(db, 'shiftAssignments'),
+                where('groupId', '==', userProfile.groupId),
+                where('date', '==', selectedDate)
+            );
+            const assignmentsSnapshot = await getDocs(assignmentsQuery);
+            const bookedShiftIds = assignmentsSnapshot.docs.map(doc => doc.data().shiftId);
+
+            const shiftData = shiftsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: data.id,
+                    date: selectedDate,
+                    type: data.name,
+                    startTime: `${data.startHour.toString().padStart(2, '0')}:00`,
+                    endTime: `${data.endHour.toString().padStart(2, '0')}:00`,
+                    duration: data.endHour - data.startHour,
+                    fee: data.baseParticipationFee + (data.hourlyRate * (data.endHour - data.startHour)),
+                    isBooked: bookedShiftIds.includes(data.id),
+                    groupId: data.groupId
+                };
+            });
+
+            setShifts(shiftData);
+        } catch (error) {
+            console.error('Error loading shifts:', error);
+        } finally {
+            setLoading(false);
         }
-    ]);
+    }, [userProfile?.groupId, selectedDate]);
+
+    useEffect(() => {
+        loadAvailableShifts();
+    }, [loadAvailableShifts]);
 
     const filteredShifts = shifts.filter(shift => {
         const isSameDate = shift.date === selectedDate;
@@ -94,12 +117,30 @@ const ShiftSelection: React.FC = () => {
         setBookingNotes("");
     };
 
-    const handleConfirmBooking = () => {
-        if (selectedShift) {
-            // Update the shift as booked
-            const updatedShift = {...selectedShift, isBooked: true, notes: bookingNotes};
-            setShifts(prevShifts => prevShifts.map(shift => shift.id === updatedShift.id ? updatedShift : shift));
-            handleDialogClose();
+    const handleConfirmBooking = async () => {
+        if (selectedShift && userProfile?.id) {
+            try {
+                // Firestore'a vardiya ataması ekle
+                await addDoc(collection(db, 'shiftAssignments'), {
+                    userId: userProfile.id,
+                    shiftId: selectedShift.id,
+                    groupId: selectedShift.groupId,
+                    date: selectedDate,
+                    status: 'assigned',
+                    isCompleted: false,
+                    notes: bookingNotes,
+                    createdAt: new Date()
+                });
+
+                // Local state'i güncelle
+                const updatedShift = {...selectedShift, isBooked: true, notes: bookingNotes};
+                setShifts(prevShifts => prevShifts.map(shift => shift.id === updatedShift.id ? updatedShift : shift));
+
+                handleDialogClose();
+                console.log('Vardiya başarıyla rezerve edildi!');
+            } catch (error) {
+                console.error('Vardiya rezervasyonu sırasında hata:', error);
+            }
         }
     };
 

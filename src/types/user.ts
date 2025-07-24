@@ -1,9 +1,10 @@
 import type {Title, UserRole} from "./enums";
 
-export interface UserProfile {
-    uid: string;
+export interface User {
+    id: string | number;
     email: string;
     fullName: string;
+    name?: string; // Backward compatibility
     title: Title;
     showTitlePublicly: boolean;
     phoneNumber?: string;
@@ -15,4 +16,10 @@ export interface UserProfile {
     groupId: number;
     emailVerified: boolean;
     createdAt?: Date;
+    updatedAt?: Date;
+    // Additional properties for UI compatibility
+    isOnline?: boolean;
+    lastActive?: string;
+    shiftsThisMonth?: number;
+    earnings?: number;
 }

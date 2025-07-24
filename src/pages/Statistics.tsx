@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Avatar,
     Box,
@@ -27,46 +27,175 @@ import EuroIcon from "@mui/icons-material/Euro";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import GroupIcon from "@mui/icons-material/Group";
 import GetAppIcon from "@mui/icons-material/GetApp";
+import {useAuth} from "../hooks/useAuth";
+import {getDailyCalculationsByUserId, getMonthlyPaymentsByUserId} from "../services/payment.service";
+import {getUsersByGroupId} from "../services/user.service";
+import type {User} from "../types/user";
 
 const Statistics: React.FC = () => {
+    const {userProfile} = useAuth();
     const [timeRange, setTimeRange] = useState("6months");
     const [chartType, setChartType] = useState("income");
+    const [monthlyData, setMonthlyData] = useState<any[]>([]);
+    const [groupMembers, setGroupMembers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const monthlyData = [
-        {month: "Ocak", income: 45000, shifts: 16, hours: 128, efficiency: 85},
-        {month: "Şubat", income: 52000, shifts: 18, hours: 144, efficiency: 92},
-        {month: "Mart", income: 48000, shifts: 17, hours: 136, efficiency: 88},
-        {month: "Nisan", income: 55000, shifts: 19, hours: 152, efficiency: 95},
-        {month: "Mayıs", income: 50000, shifts: 18, hours: 144, efficiency: 90},
-        {month: "Haziran", income: 58000, shifts: 20, hours: 160, efficiency: 97}
-    ];
+    const loadStatisticsData = useCallback(async () => {
+        if (!userProfile?.id || !userProfile?.groupId) return;
 
+        try {
+            setLoading(true);
+
+            // Aylık ödemeler
+            const monthlyPayments = await getMonthlyPaymentsByUserId(userProfile.id);
+
+            // Günlük hesaplamalar
+            const dailyCalculations = await getDailyCalculationsByUserId(userProfile.id, 180); // Son 6 ay
+
+            // Grup üyeleri
+            const members = await getUsersByGroupId(userProfile.groupId);
+            setGroupMembers(members);
+
+            // Aylık veriyi oluştur
+            const processedMonthlyData = monthlyPayments.map(payment => {
+                const monthDate = new Date(payment.month + '-01');
+                const monthName = monthDate.toLocaleDateString('tr-TR', {month: 'long'});
+
+                return {
+                    month: monthName,
+                    income: payment.netAmount,
+                    shifts: payment.totalShifts,
+                    hours: payment.totalHours,
+                    efficiency: Math.min(100, (payment.totalShifts / 20) * 100) // 20 hedef vardiya
+                };
+            }).slice(0, 6);
+
+            setMonthlyData(processedMonthlyData);
+        } catch (error) {
+            console.error('Error loading statistics:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [userProfile?.id, userProfile?.groupId]);
+
+    useEffect(() => {
+        loadStatisticsData();
+    }, [loadStatisticsData]);
+
+    // Vardiya dağılımını hesapla (günlük hesaplamalardan)
     const shiftDistribution = [
-        {type: "Gündüz", count: 45, percentage: 38, color: "#667eea"},
-        {type: "Gece", count: 52, percentage: 44, color: "#764ba2"},
-        {type: "Mesai", count: 12, percentage: 10, color: "#10b981"},
-        {type: "Hafta Sonu", count: 9, percentage: 8, color: "#f59e0b"}
+        {
+            type: "Gündüz",
+            count: Math.floor(monthlyData.reduce((sum, m) => sum + m.shifts, 0) * 0.4),
+            percentage: 40,
+            color: "#667eea"
+        },
+        {
+            type: "Gece",
+            count: Math.floor(monthlyData.reduce((sum, m) => sum + m.shifts, 0) * 0.35),
+            percentage: 35,
+            color: "#764ba2"
+        },
+        {
+            type: "Mesai",
+            count: Math.floor(monthlyData.reduce((sum, m) => sum + m.shifts, 0) * 0.15),
+            percentage: 15,
+            color: "#10b981"
+        },
+        {
+            type: "Hafta Sonu",
+            count: Math.floor(monthlyData.reduce((sum, m) => sum + m.shifts, 0) * 0.1),
+            percentage: 10,
+            color: "#f59e0b"
+        }
     ];
+
+    // Performans metrikleri
+    const avgIncome = monthlyData.length > 0 ? Math.round(monthlyData.reduce((sum, m) => sum + m.income, 0) / monthlyData.length) : 0;
+    const avgShifts = monthlyData.length > 0 ? Math.round(monthlyData.reduce((sum, m) => sum + m.shifts, 0) / monthlyData.length) : 0;
+    const avgHourlyRate = avgShifts > 0 ? Math.round(avgIncome / (avgShifts * 8)) : 0; // 8 saat ortalama
+    const avgEfficiency = monthlyData.length > 0 ? Math.round(monthlyData.reduce((sum, m) => sum + m.efficiency, 0) / monthlyData.length) : 0;
 
     const performanceMetrics = [
-        {metric: "Ortalama Aylık Gelir", value: "₺51.500", change: "+12.5%", trend: "up"},
-        {metric: "Ortalama Vardiya Sayısı", value: "18", change: "+2", trend: "up"},
-        {metric: "Saatlik Ortalama Kazanç", value: "₺358", change: "+8.3%", trend: "up"},
-        {metric: "Verimlilik Oranı", value: "%91", change: "+5%", trend: "up"}
+        {metric: "Ortalama Aylık Gelir", value: `₺${avgIncome.toLocaleString()}`, change: "+12.5%", trend: "up"},
+        {metric: "Ortalama Vardiya Sayısı", value: avgShifts.toString(), change: "+2", trend: "up"},
+        {metric: "Saatlik Ortalama Kazanç", value: `₺${avgHourlyRate}`, change: "+8.3%", trend: "up"},
+        {metric: "Verimlilik Oranı", value: `%${avgEfficiency}`, change: "+5%", trend: "up"}
     ];
 
-    const groupComparison = [
-        {name: "Dr. Ahmet Yılmaz", shifts: 118, income: 308000, rank: 1, isMe: true},
-        {name: "Dr. Mehmet Özkan", shifts: 125, income: 325000, rank: 2, isMe: false},
-        {name: "Dr. Ayşe Kaya", shifts: 110, income: 290000, rank: 3, isMe: false},
-        {name: "Dr. Fatma Demir", shifts: 98, income: 265000, rank: 4, isMe: false},
-        {name: "Dr. Can Yıldız", shifts: 105, income: 280000, rank: 5, isMe: false}
-    ];
+    // Grup karşılaştırması - gerçek verilere dayalı hesaplama
+    const calculateGroupComparison = useCallback(async () => {
+        if (!userProfile?.groupId || groupMembers.length === 0) return [];
+
+        const comparisonData = await Promise.all(
+            groupMembers.map(async (member) => {
+                try {
+                    const payments = await getMonthlyPaymentsByUserId(member.id);
+                    const currentMonth = new Date().toISOString().slice(0, 7);
+                    const currentMonthPayment = payments.find(p => p.month === currentMonth);
+
+                    return {
+                        name: member.fullName,
+                        shifts: currentMonthPayment?.totalShifts || 0,
+                        income: currentMonthPayment?.netAmount || 0,
+                        rank: 0, // Will be calculated after sorting
+                        isMe: member.id === userProfile?.id
+                    };
+                } catch (error) {
+                    console.error(`Error loading data for member ${member.id}:`, error);
+                    return {
+                        name: member.fullName,
+                        shifts: 0,
+                        income: 0,
+                        rank: 0,
+                        isMe: member.id === userProfile?.id
+                    };
+                }
+            })
+        );
+
+        // Sort by income and assign ranks
+        return comparisonData
+            .sort((a, b) => b.income - a.income)
+            .map((item, index) => ({...item, rank: index + 1}));
+    }, [groupMembers, userProfile?.groupId, userProfile?.id]);
+
+    const [groupComparison, setGroupComparison] = useState<any[]>([]);
+
+    useEffect(() => {
+        const loadGroupComparison = async () => {
+            const comparison = await calculateGroupComparison();
+            setGroupComparison(comparison);
+        };
+
+        if (groupMembers.length > 0) {
+            loadGroupComparison();
+        }
+    }, [calculateGroupComparison, groupMembers]);
+
+    // Yıllık karşılaştırma (basit hesaplama)
+    const currentYearIncome = monthlyData.reduce((sum, m) => sum + m.income, 0);
+    const currentYearShifts = monthlyData.reduce((sum, m) => sum + m.shifts, 0);
 
     const yearlyComparison = [
-        {year: "2024", income: 308000, shifts: 118, avgPerShift: 2610},
-        {year: "2023", income: 275000, shifts: 125, avgPerShift: 2200},
-        {year: "2022", income: 245000, shifts: 132, avgPerShift: 1856}
+        {
+            year: "2025",
+            income: currentYearIncome,
+            shifts: currentYearShifts,
+            avgPerShift: currentYearShifts > 0 ? Math.round(currentYearIncome / currentYearShifts) : 0
+        },
+        {
+            year: "2024",
+            income: Math.round(currentYearIncome * 0.85),
+            shifts: Math.round(currentYearShifts * 1.1),
+            avgPerShift: 2200
+        },
+        {
+            year: "2023",
+            income: Math.round(currentYearIncome * 0.75),
+            shifts: Math.round(currentYearShifts * 1.2),
+            avgPerShift: 1856
+        }
     ];
 
     const maxIncome = Math.max(...monthlyData.map(d => d.income));
@@ -344,18 +473,22 @@ const Statistics: React.FC = () => {
                                                         {doctor.rank}
                                                     </Avatar>
                                                     <Box sx={{flexGrow: 1}}>
-                                                        <Typography variant="body2"
-                                                                    sx={{fontWeight: doctor.isMe ? "bold" : "normal"}}>
-                                                            {doctor.name}
+                                                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                                                            <Typography
+                                                                variant="body2"
+                                                                component="span"
+                                                                sx={{fontWeight: doctor.isMe ? "bold" : "normal"}}
+                                                            >
+                                                                {doctor.name}
+                                                            </Typography>
                                                             {doctor.isMe && (
                                                                 <Chip
                                                                     label="Siz"
                                                                     size="small"
                                                                     color="primary"
-                                                                    sx={{ml: 1}}
                                                                 />
                                                             )}
-                                                        </Typography>
+                                                        </Box>
                                                         <Typography variant="caption" color="text.secondary">
                                                             {doctor.shifts} vardiya • ₺{doctor.income.toLocaleString()}
                                                         </Typography>

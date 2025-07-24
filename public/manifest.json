@@ -22,77 +22,10 @@
   },
   "icons": [
     {
-      "src": "/favicon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/favicon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/screenshot-desktop.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Sermaye Dashboard - Profesyonel Vardiya Yönetimi"
-    },
-    {
-      "src": "/screenshot-mobile.png",
-      "sizes": "375x812",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Sermaye Mobil - Her Yerde Erişim"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Dashboard",
-      "short_name": "Ana Sayfa",
-      "description": "Ana dashboard ve genel bakış sayfası",
-      "url": "/dashboard",
-      "icons": [
-        {
-          "src": "/icons/dashboard.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "Vardiya Seçimi",
-      "short_name": "Vardiya",
-      "description": "Vardiya planlaması ve seçim işlemleri",
-      "url": "/shift-selection",
-      "icons": [
-        {
-          "src": "/icons/shift.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "İstatistikler",
-      "short_name": "Stats",
-      "description": "Detaylı istatistikler ve raporlar",
-      "url": "/statistics",
-      "icons": [
-        {
-          "src": "/icons/stats.png",
-          "sizes": "96x96"
-        }
-      ]
-    }
-  ],
-  "related_applications": [
-    {
-      "platform": "web",
-      "url": "https://rollingcatsoftware.com",
-      "id": "rolling-cat-software-main"
     }
   ]
 }

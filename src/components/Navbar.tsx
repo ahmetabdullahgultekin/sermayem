@@ -25,6 +25,7 @@ import ListItem from "@mui/material/ListItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Divider from "@mui/material/Divider";
+import {useAuth} from "../hooks/useAuth";
 
 /**
  * Navbar componenti: Navigasyon ve kullanıcı işlemleri için üst bar.
@@ -32,6 +33,7 @@ import Divider from "@mui/material/Divider";
  */
 const Navbar: React.FC = () => {
     const navigate = useNavigate();
+    const {logout} = useAuth();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [earningsMenuAnchor, setEarningsMenuAnchor] = useState<null | HTMLElement>(null);
 
@@ -45,6 +47,15 @@ const Navbar: React.FC = () => {
 
     const toggleMobileMenu = () => {
         setMobileMenuOpen(!mobileMenuOpen);
+    };
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+            navigate("/home");
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
     };
 
     const menuItems = [
@@ -194,7 +205,7 @@ const Navbar: React.FC = () => {
                     <Button
                         color="inherit"
                         startIcon={<LogoutIcon/>}
-                        onClick={() => navigate("/logout")}
+                        onClick={handleLogout}
                         sx={{
                             fontWeight: 500,
                             transition: 'background 0.2s, color 0.2s',
@@ -268,7 +279,7 @@ const Navbar: React.FC = () => {
                     <ListItem
                         onClick={() => {
                             setMobileMenuOpen(false);
-                            navigate("/logout");
+                            handleLogout();
                         }}
                         sx={{
                             '&:hover': {background: '#ffebee'}

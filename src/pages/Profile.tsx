@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 import {
     Alert,
     Avatar,
@@ -6,6 +6,7 @@ import {
     Button,
     Card,
     CardContent,
+    CircularProgress,
     Container,
     Divider,
     FormControlLabel,
@@ -26,60 +27,64 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import BusinessIcon from "@mui/icons-material/Business";
 import VerifiedIcon from "@mui/icons-material/Verified";
 import WarningIcon from "@mui/icons-material/Warning";
+import EmailIcon from "@mui/icons-material/Email";
+import {useAuth} from "../hooks/useAuth";
+import {updateUser} from "../services/user.service";
+import {sendEmailVerification} from "firebase/auth";
+import type {User} from "../types/user";
+import type {Title} from "../types/enums";
 import "./Profile.css";
 
 const Profile: React.FC = () => {
+    const {user, userProfile} = useAuth();
     const [editMode, setEditMode] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [verificationLoading, setVerificationLoading] = useState(false);
     const [success, setSuccess] = useState("");
     const [error, setError] = useState("");
-
-    const [profileData, setProfileData] = useState({
-        fullName: "Dr. Ahmet Yılmaz",
-        title: "Prof. Dr.",
-        email: "ahmet.yilmaz@example.com",
-        phone: "+90 532 123 45 67",
-        branch: "Kardiyoloji",
-        hospital: "Ankara Şehir Hastanesi",
-        city: "Ankara",
-        district: "Çankaya",
-        experience: "15 yıl",
-        licenseNumber: "T-123456",
-        emailVerified: true,
-        phoneVerified: false,
-        notifications: {
-            email: true,
-            sms: false,
-            push: true,
-            shiftReminders: true,
-            paymentAlerts: true
-        }
+    const [profileData, setProfileData] = useState<Partial<User>>({});
+    const [notificationSettings, setNotificationSettings] = useState({
+        email: true,
+        sms: false,
+        push: true,
+        shiftReminders: true,
+        paymentAlerts: true
     });
 
-    const handleSave = async () => {
-        setLoading(true);
-        setError("");
-        setSuccess("");
+    // Data loading state
+    const isDataLoading = !userProfile;
+    const hasUnsavedChanges = JSON.stringify(profileData) !== JSON.stringify({
+        fullName: userProfile?.fullName || "",
+        title: userProfile?.title,
+        email: userProfile?.email || "",
+        phoneNumber: userProfile?.phoneNumber || "",
+        department: userProfile?.department || "",
+        hospital: userProfile?.hospital || "",
+        city: userProfile?.city || "",
+        district: userProfile?.district || "",
+        showTitlePublicly: userProfile?.showTitlePublicly ?? true,
+        emailVerified: userProfile?.emailVerified ?? false,
+    });
 
-        try {
-            // Mock API call
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            setSuccess("Profil bilgileri başarıyla güncellendi");
-            setEditMode(false);
-        } catch {
-            setError("Profil güncellenirken bir hata oluştu");
-        } finally {
-            setLoading(false);
+    // Initialize profile data when userProfile loads
+    useEffect(() => {
+        if (userProfile) {
+            setProfileData({
+                fullName: userProfile.fullName || "",
+                title: userProfile.title,
+                email: userProfile.email || "",
+                phoneNumber: userProfile.phoneNumber || "",
+                department: userProfile.department || "",
+                hospital: userProfile.hospital || "",
+                city: userProfile.city || "",
+                district: userProfile.district || "",
+                showTitlePublicly: userProfile.showTitlePublicly ?? true,
+                emailVerified: userProfile.emailVerified ?? false,
+            });
         }
-    };
+    }, [userProfile?.id]); // userProfile yerine userProfile?.id kullanıyorum
 
-    const handleCancel = () => {
-        setEditMode(false);
-        setError("");
-        setSuccess("");
-    };
-
-    const handleInputChange = (field: string, value: string | boolean) => {
+    const handleInputChange = (field: keyof User, value: string | boolean | Title) => {
         setProfileData(prev => ({
             ...prev,
             [field]: value
@@ -87,24 +92,95 @@ const Profile: React.FC = () => {
     };
 
     const handleNotificationChange = (field: string, value: boolean) => {
-        setProfileData(prev => ({
+        setNotificationSettings(prev => ({
             ...prev,
-            notifications: {
-                ...prev.notifications,
-                [field]: value
-            }
+            [field]: value
         }));
     };
 
-    const sendVerificationEmail = () => {
-        // Mock email verification
-        setSuccess("Doğrulama e-postası gönderildi");
+    const handleSave = async () => {
+        if (!user || !userProfile) return;
+
+        setLoading(true);
+        setError("");
+        setSuccess("");
+
+        try {
+            // Filter out undefined/null values
+            const updatedData = Object.fromEntries(
+                Object.entries(profileData).filter(([, value]) => value !== undefined && value !== null)
+            );
+
+            await updateUser(user.uid, updatedData);
+            setSuccess("Profil başarıyla güncellendi!");
+            setEditMode(false);
+        } catch (error: unknown) {
+            console.error("Profile update error:", error);
+            const errorMessage = error instanceof Error ? error.message : "Profil güncellenirken bir hata oluştu";
+            setError(errorMessage);
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const sendVerificationSMS = () => {
-        // Mock SMS verification
-        setSuccess("Doğrulama SMS'i gönderildi");
+    const handleCancel = () => {
+        if (userProfile) {
+            setProfileData({
+                fullName: userProfile.fullName || "",
+                title: userProfile.title,
+                email: userProfile.email || "",
+                phoneNumber: userProfile.phoneNumber || "",
+                department: userProfile.department || "",
+                hospital: userProfile.hospital || "",
+                city: userProfile.city || "",
+                district: userProfile.district || "",
+                showTitlePublicly: userProfile.showTitlePublicly ?? true,
+                emailVerified: userProfile.emailVerified ?? false,
+            });
+        }
+        setEditMode(false);
+        setError("");
+        setSuccess("");
     };
+
+    const handleSendEmailVerification = async () => {
+        if (!user) return;
+
+        setVerificationLoading(true);
+        setError("");
+
+        try {
+            await sendEmailVerification(user);
+            setSuccess("E-posta doğrulama bağlantısı gönderildi! E-postanızı kontrol edin.");
+        } catch (error: unknown) {
+            console.error("Email verification error:", error);
+            const errorMessage = error instanceof Error ? error.message : "E-posta doğrulama gönderilirken hata oluştu";
+            setError(errorMessage);
+        } finally {
+            setVerificationLoading(false);
+        }
+    };
+
+    // Check if we should show unsaved changes warning
+    //const showUnsavedWarning = hasUnsavedChanges && editMode;
+
+    // Loading state
+    if (!user) {
+        return (
+            <Container maxWidth="lg" sx={{py: 4, textAlign: 'center'}}>
+                <Typography>Lütfen giriş yapın...</Typography>
+            </Container>
+        );
+    }
+
+    if (isDataLoading) {
+        return (
+            <Container maxWidth="lg" sx={{py: 4, textAlign: 'center'}}>
+                <CircularProgress/>
+                <Typography sx={{mt: 2}}>Profil bilgileri yükleniyor...</Typography>
+            </Container>
+        );
+    }
 
     return (
         <Container maxWidth="lg" sx={{py: 4}}>
@@ -150,19 +226,19 @@ const Profile: React.FC = () => {
                                         fontSize: "3rem"
                                     }}
                                 >
-                                    {profileData.fullName.split(" ").map(n => n[0]).join("")}
+                                    {(profileData.fullName || "U").split(" ").map(n => n[0]).join("")}
                                 </Avatar>
 
                                 <Typography variant="h5" sx={{fontWeight: "bold", mb: 1}}>
-                                    {profileData.fullName}
+                                    {profileData.fullName || "Kullanıcı"}
                                 </Typography>
 
                                 <Typography variant="body1" color="text.secondary" sx={{mb: 2}}>
-                                    {profileData.title} • {profileData.branch}
+                                    {profileData.title || "Unvan"} • {profileData.department || "Bölüm"}
                                 </Typography>
 
                                 <Typography variant="body2" color="text.secondary" sx={{mb: 3}}>
-                                    {profileData.hospital}
+                                    {profileData.hospital || "Hastane"}
                                 </Typography>
 
                                 {/* Verification Status */}
@@ -180,22 +256,6 @@ const Profile: React.FC = () => {
                                         )}
                                         <Typography variant="body2">
                                             E-posta {profileData.emailVerified ? "doğrulandı" : "doğrulanmadı"}
-                                        </Typography>
-                                    </Box>
-
-                                    <Box sx={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: 1
-                                    }}>
-                                        {profileData.phoneVerified ? (
-                                            <VerifiedIcon color="success" fontSize="small"/>
-                                        ) : (
-                                            <WarningIcon color="warning" fontSize="small"/>
-                                        )}
-                                        <Typography variant="body2">
-                                            Telefon {profileData.phoneVerified ? "doğrulandı" : "doğrulanmadı"}
                                         </Typography>
                                     </Box>
                                 </Box>
@@ -281,13 +341,16 @@ const Profile: React.FC = () => {
                                                 variant={editMode ? "outlined" : "filled"}
                                                 slotProps={{
                                                     input: {
-                                                        endAdornment: !profileData.emailVerified && (
+                                                        endAdornment: !profileData.emailVerified && editMode && (
                                                             <Button
                                                                 size="small"
-                                                                onClick={sendVerificationEmail}
+                                                                onClick={handleSendEmailVerification}
+                                                                disabled={verificationLoading}
+                                                                startIcon={verificationLoading ?
+                                                                    <CircularProgress size={16}/> : <EmailIcon/>}
                                                                 sx={{ml: 1}}
                                                             >
-                                                                Doğrula
+                                                                {verificationLoading ? "Gönderiliyor..." : "Doğrula"}
                                                             </Button>
                                                         )
                                                     }
@@ -298,41 +361,8 @@ const Profile: React.FC = () => {
                                             <TextField
                                                 fullWidth
                                                 label="Telefon"
-                                                value={profileData.phone}
-                                                onChange={(e) => handleInputChange("phone", e.target.value)}
-                                                disabled={!editMode}
-                                                variant={editMode ? "outlined" : "filled"}
-                                                slotProps={{
-                                                    input: {
-                                                        endAdornment: !profileData.phoneVerified && (
-                                                            <Button
-                                                                size="small"
-                                                                onClick={sendVerificationSMS}
-                                                                sx={{ml: 1}}
-                                                            >
-                                                                Doğrula
-                                                            </Button>
-                                                        )
-                                                    }
-                                                }}
-                                            />
-                                        </Grid>
-                                        <Grid size={{xs: 12, sm: 6}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Deneyim"
-                                                value={profileData.experience}
-                                                onChange={(e) => handleInputChange("experience", e.target.value)}
-                                                disabled={!editMode}
-                                                variant={editMode ? "outlined" : "filled"}
-                                            />
-                                        </Grid>
-                                        <Grid size={{xs: 12, sm: 6}}>
-                                            <TextField
-                                                fullWidth
-                                                label="Diploma No"
-                                                value={profileData.licenseNumber}
-                                                onChange={(e) => handleInputChange("licenseNumber", e.target.value)}
+                                                value={profileData.phoneNumber || ""}
+                                                onChange={(e) => handleInputChange("phoneNumber", e.target.value)}
                                                 disabled={!editMode}
                                                 variant={editMode ? "outlined" : "filled"}
                                             />
@@ -356,8 +386,8 @@ const Profile: React.FC = () => {
                                             <TextField
                                                 fullWidth
                                                 label="Branş"
-                                                value={profileData.branch}
-                                                onChange={(e) => handleInputChange("branch", e.target.value)}
+                                                value={profileData.department}
+                                                onChange={(e) => handleInputChange("department", e.target.value)}
                                                 disabled={!editMode}
                                                 variant={editMode ? "outlined" : "filled"}
                                             />
@@ -415,7 +445,7 @@ const Profile: React.FC = () => {
                                             <FormControlLabel
                                                 control={
                                                     <Switch
-                                                        checked={profileData.notifications.email}
+                                                        checked={notificationSettings.email}
                                                         onChange={(e) => handleNotificationChange("email", e.target.checked)}
                                                         disabled={!editMode}
                                                     />
@@ -432,7 +462,7 @@ const Profile: React.FC = () => {
                                             <FormControlLabel
                                                 control={
                                                     <Switch
-                                                        checked={profileData.notifications.sms}
+                                                        checked={notificationSettings.sms}
                                                         onChange={(e) => handleNotificationChange("sms", e.target.checked)}
                                                         disabled={!editMode}
                                                     />
@@ -449,7 +479,7 @@ const Profile: React.FC = () => {
                                             <FormControlLabel
                                                 control={
                                                     <Switch
-                                                        checked={profileData.notifications.push}
+                                                        checked={notificationSettings.push}
                                                         onChange={(e) => handleNotificationChange("push", e.target.checked)}
                                                         disabled={!editMode}
                                                     />
@@ -466,7 +496,7 @@ const Profile: React.FC = () => {
                                             <FormControlLabel
                                                 control={
                                                     <Switch
-                                                        checked={profileData.notifications.shiftReminders}
+                                                        checked={notificationSettings.shiftReminders}
                                                         onChange={(e) => handleNotificationChange("shiftReminders", e.target.checked)}
                                                         disabled={!editMode}
                                                     />
@@ -483,8 +513,25 @@ const Profile: React.FC = () => {
                                             <FormControlLabel
                                                 control={
                                                     <Switch
-                                                        checked={profileData.notifications.paymentAlerts}
+                                                        checked={notificationSettings.paymentAlerts}
                                                         onChange={(e) => handleNotificationChange("paymentAlerts", e.target.checked)}
+                                                        disabled={!editMode}
+                                                    />
+                                                }
+                                                label=""
+                                            />
+                                        </ListItem>
+                                        <Divider/>
+                                        <ListItem>
+                                            <ListItemText
+                                                primary="Unvan Görünürlüğü"
+                                                secondary="Unvanımı diğer kullanıcılara göster"
+                                            />
+                                            <FormControlLabel
+                                                control={
+                                                    <Switch
+                                                        checked={profileData.showTitlePublicly}
+                                                        onChange={(e) => handleInputChange("showTitlePublicly", e.target.checked)}
                                                         disabled={!editMode}
                                                     />
                                                 }

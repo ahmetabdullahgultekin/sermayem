@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Box,
     Button,
@@ -33,6 +33,9 @@ import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import {useAuth} from "../hooks/useAuth";
+import {getDailyCalculationsByUserId} from "../services/payment.service";
+import {getShiftById} from "../services/shift.service";
 
 interface ShiftDeductions {
     tax: number;
@@ -40,8 +43,8 @@ interface ShiftDeductions {
     other: number;
 }
 
-interface Shift {
-    id: number;
+interface ProcessedShift {
+    id: string;
     date: string;
     shiftType: string;
     startTime: string;
@@ -57,127 +60,64 @@ interface Shift {
 }
 
 const DailyEarnings: React.FC = () => {
+    const {userProfile} = useAuth();
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-    const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
+    const [selectedShift, setSelectedShift] = useState<ProcessedShift | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const [dailyShifts, setDailyShifts] = useState<ProcessedShift[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const dailyShifts = [
-        {
-            id: 1,
-            date: "2024-07-13",
-            shiftType: "Gündüz Vardiyası",
-            startTime: "08:00",
-            endTime: "16:00",
-            duration: 8,
-            baseFee: 2500,
-            hourlyFee: 150,
-            grossEarning: 3700,
-            deductions: {
-                tax: 555,
-                socialSecurity: 222,
-                other: 23
-            },
-            netEarning: 2900,
-            status: "Tamamlandı",
-            notes: "Normal vardiya"
-        },
-        {
-            id: 2,
-            date: "2024-07-12",
-            shiftType: "Gece Vardiyası",
-            startTime: "20:00",
-            endTime: "08:00",
-            duration: 12,
-            baseFee: 3500,
-            hourlyFee: 200,
-            grossEarning: 5900,
-            deductions: {
-                tax: 885,
-                socialSecurity: 354,
-                other: 61
-            },
-            netEarning: 4600,
-            status: "Tamamlandı",
-            notes: "Gece vardiyası bonusu dahil"
-        },
-        {
-            id: 3,
-            date: "2024-07-11",
-            shiftType: "Mesai Vardiyası",
-            startTime: "16:00",
-            endTime: "20:00",
-            duration: 4,
-            baseFee: 1500,
-            hourlyFee: 100,
-            grossEarning: 1900,
-            deductions: {
-                tax: 285,
-                socialSecurity: 114,
-                other: 19
-            },
-            netEarning: 1482,
-            status: "Tamamlandı",
-            notes: "Mesai saatleri"
-        },
-        {
-            id: 4,
-            date: "2024-07-10",
-            shiftType: "Hafta Sonu Gündüz",
-            startTime: "08:00",
-            endTime: "16:00",
-            duration: 8,
-            baseFee: 3000,
-            hourlyFee: 175,
-            grossEarning: 4400,
-            deductions: {
-                tax: 660,
-                socialSecurity: 264,
-                other: 44
-            },
-            netEarning: 3432,
-            status: "Tamamlandı",
-            notes: "Hafta sonu bonusu +20%"
-        },
-        {
-            id: 5,
-            date: "2024-07-09",
-            shiftType: "Gündüz Vardiyası",
-            startTime: "08:00",
-            endTime: "16:00",
-            duration: 8,
-            baseFee: 2500,
-            hourlyFee: 150,
-            grossEarning: 3700,
-            deductions: {
-                tax: 555,
-                socialSecurity: 222,
-                other: 23
-            },
-            netEarning: 2900,
-            status: "Tamamlandı",
-            notes: "Normal vardiya"
-        },
-        {
-            id: 6,
-            date: "2024-07-14",
-            shiftType: "Gece Vardiyası",
-            startTime: "20:00",
-            endTime: "08:00",
-            duration: 12,
-            baseFee: 3500,
-            hourlyFee: 200,
-            grossEarning: 5900,
-            deductions: {
-                tax: 885,
-                socialSecurity: 354,
-                other: 61
-            },
-            netEarning: 4600,
-            status: "Beklemede",
-            notes: "Onay bekliyor"
+    const loadDailyEarnings = useCallback(async () => {
+        if (!userProfile?.id) return;
+
+        try {
+            setLoading(true);
+            const calculations = await getDailyCalculationsByUserId(userProfile.id);
+
+            const processedShifts = await Promise.all(
+                calculations.map(async (calc) => {
+                    const shift = await getShiftById(calc.shiftId);
+                    if (!shift) return null;
+
+                    const duration = shift.endHour - shift.startHour;
+                    const hourlyFee = shift.hourlyRate;
+                    const baseFee = shift.baseParticipationFee;
+                    const grossEarning = calc.baseAmount;
+
+                    return {
+                        id: calc.id,
+                        date: calc.date,
+                        shiftType: shift.name,
+                        startTime: `${shift.startHour.toString().padStart(2, '0')}:00`,
+                        endTime: `${shift.endHour.toString().padStart(2, '0')}:00`,
+                        duration,
+                        baseFee,
+                        hourlyFee,
+                        grossEarning,
+                        deductions: {
+                            tax: Math.round(calc.totalDeductions * 0.6), // Vergi tahmini %60
+                            socialSecurity: Math.round(calc.totalDeductions * 0.35), // SGK tahmini %35
+                            other: Math.round(calc.totalDeductions * 0.05) // Diğer %5
+                        },
+                        netEarning: calc.netAmount,
+                        status: "Tamamlandı",
+                        notes: calc.isShared ? "Paylaşımlı vardiya" : "Normal vardiya"
+                    } as ProcessedShift;
+                })
+            );
+
+            setDailyShifts(processedShifts.filter(Boolean) as ProcessedShift[]);
+        } catch (error) {
+            console.error('Error loading daily earnings:', error);
+        } finally {
+            setLoading(false);
         }
-    ];
+    }, [userProfile?.id]);
+
+    useEffect(() => {
+        loadDailyEarnings();
+    }, [loadDailyEarnings]);
 
     const filteredShifts = dailyShifts.filter(shift =>
         shift.shiftType.toLowerCase().includes(searchTerm.toLowerCase()) ||

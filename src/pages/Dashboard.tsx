@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Avatar,
     Box,
@@ -19,29 +19,145 @@ import {
 import {motion} from "framer-motion";
 import {useNavigate} from "react-router-dom";
 import GroupIcon from "@mui/icons-material/Group";
-import ScheduleIcon from "@mui/icons-material/Schedule";
-import PaymentIcon from "@mui/icons-material/Payment";
-import BarChartIcon from "@mui/icons-material/BarChart";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ScheduleIcon from "@mui/icons-material/Schedule";
+import SettingsIcon from "@mui/icons-material/Settings";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
+import PaymentIcon from "@mui/icons-material/Payment";
 import InboxIcon from "@mui/icons-material/Inbox";
+import BarChartIcon from "@mui/icons-material/BarChart";
 import GetAppIcon from "@mui/icons-material/GetApp";
+import {useAuth} from "../hooks/useAuth";
+import {getUsersByGroupId} from "../services/user.service";
+import {getShiftAssignmentsByUserId, getShiftById} from "../services/shift.service";
+import type {Notification} from "../services/payment.service";
+import {getCurrentMonthStats, getNotificationsByUserId} from "../services/payment.service";
+import type {User} from "../types/user";
 import "./Dashboard.css";
-import SettingsIcon from "@mui/icons-material/Settings";
 
 /**
  * Modern Dashboard componenti - Doktor ana ekranı
  * Sermaye takibi, vardiya bilgileri ve grup yönetimi
  */
 const Dashboard: React.FC = () => {
+    const {user, userProfile} = useAuth();
     const [isVisible, setIsVisible] = useState(false);
+    const [groupMembers, setGroupMembers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [recentShifts, setRecentShifts] = useState<Array<{
+        date: string;
+        type: string;
+        hours: string;
+        status: string;
+        earnings: number;
+    }>>([]);
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [monthlyStats, setMonthlyStats] = useState({
+        totalEarnings: null as number | null,
+        shiftsWorked: null as number | null,
+        targetShifts: null as number | null,
+        pendingPayments: null as number | null,
+        groupMemberCount: 0
+    });
     const navigate = useNavigate();
+
+    const loadGroupMembers = useCallback(async () => {
+        if (!userProfile?.groupId || userProfile.groupId === -1) return;
+
+        try {
+            setLoading(true);
+            const members = await getUsersByGroupId(userProfile.groupId);
+            setGroupMembers(members);
+        } catch (error) {
+            console.error("Error loading group members:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, [userProfile?.groupId]);
+
+    const loadRecentShifts = useCallback(async () => {
+        if (!userProfile?.id) return;
+
+        try {
+            const assignments = await getShiftAssignmentsByUserId(userProfile.id);
+            const shiftsWithDetails = await Promise.all(
+                assignments.map(async (assignment) => {
+                    const shift = await getShiftById(assignment.shiftId);
+                    if (!shift) return null;
+
+                    return {
+                        date: new Date(assignment.date).toLocaleDateString('tr-TR', {
+                            day: 'numeric',
+                            month: 'long'
+                        }),
+                        type: shift.name,
+                        hours: `${shift.startHour.toString().padStart(2, '0')}:00-${shift.endHour.toString().padStart(2, '0')}:00`,
+                        status: assignment.isCompleted ? 'Tamamlandı' : 'Beklemede',
+                        earnings: shift.baseParticipationFee + (shift.hourlyRate * (shift.endHour - shift.startHour))
+                    };
+                })
+            );
+
+            setRecentShifts(shiftsWithDetails.filter(Boolean) as typeof recentShifts);
+        } catch (error) {
+            console.error("Error loading recent shifts:", error);
+        }
+    }, [userProfile?.id]);
+
+    const loadNotifications = useCallback(async () => {
+        if (!userProfile?.id) return;
+
+        try {
+            const userNotifications = await getNotificationsByUserId(userProfile.id);
+            setNotifications(userNotifications);
+        } catch (error) {
+            console.error("Error loading notifications:", error);
+        }
+    }, [userProfile?.id]);
+
+    const loadMonthlyStats = useCallback(async () => {
+        if (!userProfile?.id || !userProfile?.groupId) return;
+
+        try {
+            const stats = await getCurrentMonthStats(userProfile.id, userProfile.groupId);
+            setMonthlyStats(prev => ({
+                ...prev,
+                ...stats
+            }));
+        } catch (error) {
+            console.error("Error loading monthly stats:", error);
+        }
+    }, [userProfile?.id, userProfile?.groupId]);
 
     useEffect(() => {
         setIsVisible(true);
-    }, []);
+        if (userProfile?.groupId && userProfile.groupId !== -1) {
+            loadGroupMembers();
+        }
+    }, [loadGroupMembers]);
+
+    useEffect(() => {
+        if (userProfile?.id) {
+            loadRecentShifts();
+            loadNotifications();
+        }
+    }, [loadRecentShifts, loadNotifications]);
+
+    useEffect(() => {
+        if (userProfile?.id && userProfile?.groupId) {
+            loadMonthlyStats();
+        }
+    }, [loadMonthlyStats]);
+
+    // Group member count'u ayrı bir useEffect'te güncelle
+    useEffect(() => {
+        setMonthlyStats(prev => ({
+            ...prev,
+            groupMemberCount: groupMembers.length
+        }));
+    }, [groupMembers.length]);
 
     const containerVariants = {
         hidden: {opacity: 0},
@@ -63,35 +179,39 @@ const Dashboard: React.FC = () => {
         }
     };
 
-    // Mock data - gerçek uygulamada API'den gelecek
+    // Data states and computed values
+    const isDataLoading = loading || !userProfile;
+    const hasGroupMembership = userProfile?.groupId && userProfile.groupId !== -1;
+    const isGroupDataAvailable = hasGroupMembership && groupMembers.length > 0;
+
     const currentUser = {
-        name: "Dr. Ahmet Yılmaz",
-        title: "Prof. Dr.",
-        branch: "Kardiyoloji",
-        hospital: "Ankara Şehir Hastanesi",
-        emailVerified: true
+        name: userProfile?.fullName || user?.displayName || user?.email?.split('@')[0] || "Kullanıcı",
+        title: userProfile?.title || "Unvan",
+        branch: userProfile?.department || "Bölüm",
+        hospital: userProfile?.hospital || "Kurum",
+        emailVerified: userProfile?.emailVerified || false
     };
 
-    const monthlyStats = {
-        totalEarnings: 45750,
-        shiftsWorked: 18,
-        targetShifts: 20,
-        groupEarnings: 156000,
-        pendingPayments: 3250
-    };
+    // Loading state check
+    if (!user) {
+        return (
+            <Container maxWidth="lg" sx={{py: 4, textAlign: 'center'}}>
+                <Typography>Lütfen giriş yapın...</Typography>
+            </Container>
+        );
+    }
 
-    const recentShifts = [
-        {date: "13 Temmuz", type: "Gündüz", hours: "08:00-16:00", status: "Tamamlandı", earnings: 2500},
-        {date: "12 Temmuz", type: "Gece", hours: "20:00-08:00", status: "Tamamlandı", earnings: 3500},
-        {date: "10 Temmuz", type: "Gündüz", hours: "08:00-16:00", status: "Tamamlandı", earnings: 2500},
-        {date: "14 Temmuz", type: "Mesai", hours: "16:00-20:00", status: "Beklemede", earnings: 1250}
-    ];
-
-    const notifications = [
-        {type: "payment", message: "Haziran maaşınız hesabınıza yatırıldı", time: "2 saat önce"},
-        {type: "shift", message: "15 Temmuz gece vardiyası onaylandı", time: "5 saat önce"},
-        {type: "group", message: "Grup toplantısı 16 Temmuz 14:00", time: "1 gün önce"}
-    ];
+    // Show loading state while user profile is being fetched
+    if (isDataLoading) {
+        return (
+            <Container maxWidth="lg" sx={{py: 4, textAlign: 'center'}}>
+                <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2}}>
+                    <LinearProgress sx={{width: '100%', maxWidth: 400}}/>
+                    <Typography>Profil bilgileri yükleniyor...</Typography>
+                </Box>
+            </Container>
+        );
+    }
 
     return (
         <>
@@ -153,6 +273,13 @@ const Dashboard: React.FC = () => {
                                                 sx={{background: 'rgba(76, 175, 80, 0.2)', color: 'white'}}
                                             />
                                         )}
+                                        {userProfile?.groupId && userProfile.groupId !== -1 && (
+                                            <Chip
+                                                icon={<GroupIcon/>}
+                                                label={`${groupMembers.length} üyeli grup`}
+                                                sx={{background: 'rgba(255, 193, 7, 0.2)', color: 'white'}}
+                                            />
+                                        )}
                                     </Box>
                                 </Box>
                             </Box>
@@ -170,9 +297,16 @@ const Dashboard: React.FC = () => {
                 >
                     {/* Aylık İstatistikler */}
                     <motion.div variants={itemVariants}>
-                        <Typography variant="h5" sx={{mb: 3, fontWeight: 600}}>
-                            Temmuz 2025 Özeti
-                        </Typography>
+                        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3}}>
+                            <Typography variant="h5" sx={{fontWeight: 600}}>
+                                Temmuz 2025 Özeti
+                            </Typography>
+                            {loading && (
+                                <Typography variant="body2" color="text.secondary">
+                                    Grup verileri yükleniyor...
+                                </Typography>
+                            )}
+                        </Box>
                         <Grid container spacing={3} sx={{mb: 4}}>
                             <Grid size={{xs: 12, md: 6, lg: 3}}>
                                 <Card sx={{
@@ -185,7 +319,7 @@ const Dashboard: React.FC = () => {
                                             <TrendingUpIcon sx={{fontSize: 40}}/>
                                             <Box>
                                                 <Typography variant="h4" sx={{fontWeight: 700}}>
-                                                    ₺{monthlyStats.totalEarnings.toLocaleString()}
+                                                    ₺{monthlyStats.totalEarnings ? monthlyStats.totalEarnings.toLocaleString() : "-"}
                                                 </Typography>
                                                 <Typography variant="body2" sx={{opacity: 0.9}}>
                                                     Toplam Kazanç
@@ -206,16 +340,25 @@ const Dashboard: React.FC = () => {
                                             <ScheduleIcon sx={{fontSize: 40}}/>
                                             <Box>
                                                 <Typography variant="h4" sx={{fontWeight: 700}}>
-                                                    {monthlyStats.shiftsWorked}/{monthlyStats.targetShifts}
+                                                    {monthlyStats.shiftsWorked || "-"}/{monthlyStats.targetShifts || "-"}
                                                 </Typography>
                                                 <Typography variant="body2" sx={{opacity: 0.9}}>
                                                     Vardiya Sayısı
                                                 </Typography>
-                                                <LinearProgress
-                                                    variant="determinate"
-                                                    value={(monthlyStats.shiftsWorked / monthlyStats.targetShifts) * 100}
-                                                    sx={{mt: 1, backgroundColor: 'rgba(255,255,255,0.3)'}}
-                                                />
+                                                {monthlyStats.shiftsWorked && monthlyStats.targetShifts ? (
+                                                    <LinearProgress
+                                                        variant="determinate"
+                                                        value={(monthlyStats.shiftsWorked / monthlyStats.targetShifts) * 100}
+                                                        sx={{mt: 1, backgroundColor: 'rgba(255,255,255,0.3)'}}
+                                                    />
+                                                ) : (
+                                                    <Box sx={{
+                                                        mt: 1,
+                                                        height: 4,
+                                                        backgroundColor: 'rgba(255,255,255,0.3)',
+                                                        borderRadius: 1
+                                                    }}/>
+                                                )}
                                             </Box>
                                         </Box>
                                     </CardContent>
@@ -232,11 +375,17 @@ const Dashboard: React.FC = () => {
                                             <GroupIcon sx={{fontSize: 40}}/>
                                             <Box>
                                                 <Typography variant="h4" sx={{fontWeight: 700}}>
-                                                    ₺{monthlyStats.groupEarnings.toLocaleString()}
+                                                    {loading ? "..." : monthlyStats.groupMemberCount}
                                                 </Typography>
                                                 <Typography variant="body2" sx={{opacity: 0.8}}>
-                                                    Grup Toplam
+                                                    Grup Üyesi
                                                 </Typography>
+                                                {groupMembers.length > 0 && (
+                                                    <Typography variant="caption" sx={{display: 'block', mt: 0.5}}>
+                                                        {groupMembers.map(m => m.fullName.split(' ')[0]).slice(0, 3).join(', ')}
+                                                        {groupMembers.length > 3 && ` +${groupMembers.length - 3}`}
+                                                    </Typography>
+                                                )}
                                             </Box>
                                         </Box>
                                     </CardContent>
@@ -253,7 +402,7 @@ const Dashboard: React.FC = () => {
                                             <PendingIcon sx={{fontSize: 40}}/>
                                             <Box>
                                                 <Typography variant="h4" sx={{fontWeight: 700}}>
-                                                    ₺{monthlyStats.pendingPayments.toLocaleString()}
+                                                    ₺{monthlyStats.pendingPayments ? monthlyStats.pendingPayments.toLocaleString() : "-"}
                                                 </Typography>
                                                 <Typography variant="body2" sx={{opacity: 0.9}}>
                                                     Bekleyen Ödeme
@@ -328,6 +477,7 @@ const Dashboard: React.FC = () => {
                                                     {notification.type === 'payment' && <PaymentIcon color="success"/>}
                                                     {notification.type === 'shift' && <ScheduleIcon color="primary"/>}
                                                     {notification.type === 'group' && <GroupIcon color="warning"/>}
+                                                    {notification.type === 'announcement' && <InboxIcon color="info"/>}
                                                 </ListItemIcon>
                                                 <ListItemText>
                                                     <Typography variant="body2" sx={{fontSize: '0.9rem'}}>
@@ -335,11 +485,22 @@ const Dashboard: React.FC = () => {
                                                     </Typography>
                                                     <Typography variant="caption" color="text.secondary"
                                                                 sx={{fontSize: '0.8rem'}}>
-                                                        {notification.time}
+                                                        {new Date(notification.createdAt).toLocaleDateString('tr-TR', {
+                                                            day: 'numeric',
+                                                            month: 'short',
+                                                            hour: '2-digit',
+                                                            minute: '2-digit'
+                                                        })}
                                                     </Typography>
                                                 </ListItemText>
                                             </ListItem>
                                         ))}
+                                        {notifications.length === 0 && (
+                                            <Typography variant="body2" color="text.secondary"
+                                                        sx={{textAlign: 'center', py: 2}}>
+                                                Henüz bildirim bulunmuyor
+                                            </Typography>
+                                        )}
                                     </List>
                                     <Button
                                         variant="outlined"
@@ -353,6 +514,52 @@ const Dashboard: React.FC = () => {
                             </motion.div>
                         </Grid>
                     </Grid>
+
+                    {/* Grup Üyeleri Section - if groupMembers exist */}
+                    {groupMembers.length > 0 && (
+                        <motion.div variants={itemVariants}>
+                            <Typography variant="h6" sx={{mt: 4, mb: 2, fontWeight: 600}}>
+                                Grup Üyeleri
+                            </Typography>
+                            <Paper sx={{p: 3}}>
+                                <Grid container spacing={2}>
+                                    {groupMembers.slice(0, 6).map((member) => (
+                                        <Grid size={{xs: 6, md: 4, lg: 2}} key={member.id}>
+                                            <Box sx={{
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                alignItems: 'center',
+                                                p: 2,
+                                                border: '1px solid #f0f0f0',
+                                                borderRadius: 2,
+                                                '&:hover': {backgroundColor: '#f9f9f9'}
+                                            }}>
+                                                <Avatar sx={{mb: 1, bgcolor: 'primary.main'}}>
+                                                    {member.fullName.split(' ').map(n => n[0]).join('')}
+                                                </Avatar>
+                                                <Typography variant="body2" sx={{textAlign: 'center', fontWeight: 500}}>
+                                                    {member.fullName.split(' ')[0]}
+                                                </Typography>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    {member.title}
+                                                </Typography>
+                                            </Box>
+                                        </Grid>
+                                    ))}
+                                </Grid>
+                                {groupMembers.length > 6 && (
+                                    <Box sx={{textAlign: 'center', mt: 2}}>
+                                        <Button
+                                            variant="outlined"
+                                            onClick={() => navigate('/group')}
+                                        >
+                                            Tüm Üyeleri Görüntüle ({groupMembers.length})
+                                        </Button>
+                                    </Box>
+                                )}
+                            </Paper>
+                        </motion.div>
+                    )}
 
                     {/* Hızlı Eylemler */}
                     <motion.div variants={itemVariants}>

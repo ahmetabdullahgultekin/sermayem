@@ -66,6 +66,14 @@ const AppRoutes = () => {
 
             {/* Auth gerektiren - Grup Yönetimi */}
             <Route
+                path="/group"
+                element={user ? <GroupOverview/> : <Navigate to="/login"/>}
+            />
+            <Route
+                path="/groups"
+                element={user ? <GroupOverview/> : <Navigate to="/login"/>}
+            />
+            <Route
                 path="/group-overview"
                 element={user ? <GroupOverview/> : <Navigate to="/login"/>}
             />

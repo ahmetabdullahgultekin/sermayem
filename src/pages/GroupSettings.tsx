@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 import {
     Alert,
     Box,
@@ -36,6 +36,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import SaveIcon from "@mui/icons-material/Save";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import GroupIcon from "@mui/icons-material/Group";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
+import {useAuth} from "../hooks/useAuth";
+import {getUnassignedUsers, getUsersByGroupId, updateUserGroup, updateUserRole} from "../services/user.service";
+import type {User} from "../types/user";
+import type {UserRole} from "../types/enums";
 
 // Type definitions for better type safety
 interface ShiftType {
@@ -63,9 +69,20 @@ interface GroupSettings {
 }
 
 const GroupSettings: React.FC = () => {
+    const {userProfile} = useAuth();
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState("");
     const [error, setError] = useState("");
+
+    // Group members state
+    const [groupMembers, setGroupMembers] = useState<User[]>([]);
+    const [unassignedUsers, setUnassignedUsers] = useState<User[]>([]);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+    // Dialog states
+    const [addMemberDialog, setAddMemberDialog] = useState(false);
+    const [editMemberDialog, setEditMemberDialog] = useState(false);
+
     const [shiftDialogOpen, setShiftDialogOpen] = useState(false);
     const [editingShift, setEditingShift] = useState<ShiftType | null>(null);
 
@@ -150,6 +167,85 @@ const GroupSettings: React.FC = () => {
         hourlyFee: 0,
         isActive: true
     });
+
+    // Load group members on component mount
+    useEffect(() => {
+        if (userProfile?.groupId && userProfile.groupId !== -1) {
+            loadGroupMembers();
+        }
+    }, [userProfile]);
+
+    const loadGroupMembers = async () => {
+        if (!userProfile?.groupId || userProfile.groupId === -1) return;
+
+        try {
+            setLoading(true);
+            const members = await getUsersByGroupId(userProfile.groupId);
+            setGroupMembers(members);
+        } catch (error) {
+            console.error("Error loading group members:", error);
+            setError("Grup üyeleri yüklenirken hata oluştu");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const loadUnassignedUsers = async () => {
+        try {
+            const users = await getUnassignedUsers();
+            setUnassignedUsers(users);
+        } catch (error) {
+            console.error("Error loading unassigned users:", error);
+            setError("Atanmamış kullanıcılar yüklenirken hata oluştu");
+        }
+    };
+
+    const handleAddMember = async (userId: string) => {
+        if (!userProfile?.groupId || userProfile.groupId === -1) return;
+
+        try {
+            setLoading(true);
+            await updateUserGroup(userId, userProfile.groupId);
+            setSuccess("Kullanıcı gruba başarıyla eklendi");
+            await loadGroupMembers();
+            await loadUnassignedUsers();
+            setAddMemberDialog(false);
+        } catch (error) {
+            console.error("Error adding member:", error);
+            setError("Kullanıcı gruba eklenirken hata oluştu");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleRemoveMember = async (userId: string) => {
+        try {
+            setLoading(true);
+            await updateUserGroup(userId, -1); // -1 means no group
+            setSuccess("Kullanıcı gruptan başarıyla çıkarıldı");
+            await loadGroupMembers();
+        } catch (error) {
+            console.error("Error removing member:", error);
+            setError("Kullanıcı gruptan çıkarılırken hata oluştu");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleUpdateMemberRole = async (userId: string, newRole: UserRole) => {
+        try {
+            setLoading(true);
+            await updateUserRole(userId, newRole);
+            setSuccess("Kullanıcı rolü başarıyla güncellendi");
+            await loadGroupMembers();
+            setEditMemberDialog(false);
+        } catch (error) {
+            console.error("Error updating member role:", error);
+            setError("Kullanıcı rolü güncellenirken hata oluştu");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleSaveSettings = async () => {
         setLoading(true);
@@ -515,6 +611,96 @@ const GroupSettings: React.FC = () => {
                             </CardContent>
                         </Card>
                     </Grid>
+
+                    {/* Group Members */}
+                    <Grid size={{xs: 12}}>
+                        <Card>
+                            <CardContent>
+                                <Box sx={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    mb: 3
+                                }}>
+                                    <Box sx={{display: "flex", alignItems: "center"}}>
+                                        <GroupIcon sx={{mr: 2, color: "#667eea"}}/>
+                                        <Typography variant="h6" sx={{fontWeight: "bold"}}>
+                                            Grup Üyeleri
+                                        </Typography>
+                                    </Box>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<PersonAddIcon/>}
+                                        onClick={() => {
+                                            loadUnassignedUsers();
+                                            setAddMemberDialog(true);
+                                        }}
+                                        sx={{
+                                            background: "linear-gradient(45deg, #10b981, #059669)",
+                                            "&:hover": {
+                                                background: "linear-gradient(45deg, #059669, #047857)"
+                                            }
+                                        }}
+                                    >
+                                        Üye Ekle
+                                    </Button>
+                                </Box>
+
+                                <TableContainer>
+                                    <Table>
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell>Adı Soyadı</TableCell>
+                                                <TableCell>E-posta</TableCell>
+                                                <TableCell>Rol</TableCell>
+                                                <TableCell>Durum</TableCell>
+                                                <TableCell>İşlemler</TableCell>
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {groupMembers.map((member) => (
+                                                <TableRow key={member.id}>
+                                                    <TableCell>{member.fullName}</TableCell>
+                                                    <TableCell>{member.email}</TableCell>
+                                                    <TableCell>{member.role}</TableCell>
+                                                    <TableCell>
+                                                        <Box
+                                                            sx={{
+                                                                width: 12,
+                                                                height: 12,
+                                                                borderRadius: "50%",
+                                                                backgroundColor: member.isActive ? "#10b981" : "#ef4444",
+                                                                display: "inline-block"
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <IconButton
+                                                            onClick={() => {
+                                                                setSelectedUser(member);
+                                                                setEditMemberDialog(true);
+                                                            }}
+                                                            size="small"
+                                                            color="primary"
+                                                        >
+                                                            <EditIcon/>
+                                                        </IconButton>
+                                                        <IconButton
+                                                            onClick={() => handleRemoveMember(member.id)}
+                                                            size="small"
+                                                            color="error"
+                                                        >
+                                                            <PersonRemoveIcon/>
+                                                        </IconButton>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            </CardContent>
+                        </Card>
+                    </Grid>
                 </Grid>
             </motion.div>
 
@@ -631,6 +817,121 @@ const GroupSettings: React.FC = () => {
                     </Button>
                     <Button onClick={handleSaveShift} variant="contained">
                         Kaydet
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Add/Edit Member Dialog */}
+            <Dialog open={addMemberDialog} onClose={() => setAddMemberDialog(false)} maxWidth="sm" fullWidth>
+                <DialogTitle>Grup Üyesi Ekle</DialogTitle>
+                <DialogContent>
+                    <Grid container spacing={3}>
+                        <Grid size={{xs: 12}}>
+                            <FormControl fullWidth>
+                                <InputLabel>Kullanıcı Seçin</InputLabel>
+                                <Select
+                                    value={selectedUser?.id || ""}
+                                    onChange={(e) => {
+                                        const userId = e.target.value;
+                                        const user = unassignedUsers.find(u => u.id === userId);
+                                        setSelectedUser(user || null);
+                                    }}
+                                    label="Kullanıcı Seçin"
+                                >
+                                    {unassignedUsers.map((user) => (
+                                        <MenuItem key={user.id} value={user.id}>
+                                            {user.fullName} - {user.email}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+                        </Grid>
+                    </Grid>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setAddMemberDialog(false)}>
+                        İptal
+                    </Button>
+                    <Button
+                        onClick={() => {
+                            if (selectedUser) {
+                                handleAddMember(selectedUser.id);
+                            }
+                        }}
+                        variant="contained"
+                        disabled={loading || !selectedUser}
+                    >
+                        {loading ? "Ekleniyor..." : "Ekle"}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Edit Member Dialog */}
+            <Dialog open={editMemberDialog} onClose={() => setEditMemberDialog(false)} maxWidth="sm" fullWidth>
+                <DialogTitle>Grup Üyesini Düzenle</DialogTitle>
+                <DialogContent>
+                    {selectedUser && (
+                        <Grid container spacing={3}>
+                            <Grid size={{xs: 12}}>
+                                <TextField
+                                    fullWidth
+                                    label="Adı Soyadı"
+                                    value={selectedUser.fullName}
+                                    onChange={(e) => setSelectedUser({...selectedUser, fullName: e.target.value})}
+                                />
+                            </Grid>
+
+                            <Grid size={{xs: 12}}>
+                                <TextField
+                                    fullWidth
+                                    label="E-posta"
+                                    value={selectedUser.email}
+                                    onChange={(e) => setSelectedUser({...selectedUser, email: e.target.value})}
+                                />
+                            </Grid>
+
+                            <Grid size={{xs: 12}}>
+                                <FormControl fullWidth>
+                                    <InputLabel>Rol Seçin</InputLabel>
+                                    <Select
+                                        value={selectedUser.role}
+                                        onChange={(e) => handleUpdateMemberRole(selectedUser.id, e.target.value as UserRole)}
+                                        label="Rol Seçin"
+                                    >
+                                        <MenuItem value="admin">Admin</MenuItem>
+                                        <MenuItem value="editor">Editör</MenuItem>
+                                        <MenuItem value="viewer">Görüntüleyici</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Grid>
+
+                            <Grid size={{xs: 12}}>
+                                <FormControlLabel
+                                    control={
+                                        <Switch
+                                            checked={selectedUser.isActive}
+                                            onChange={(e) => setSelectedUser({
+                                                ...selectedUser,
+                                                isActive: e.target.checked
+                                            })}
+                                        />
+                                    }
+                                    label="Kullanıcı aktif"
+                                />
+                            </Grid>
+                        </Grid>
+                    )}
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setEditMemberDialog(false)}>
+                        İptal
+                    </Button>
+                    <Button
+                        onClick={() => handleUpdateMemberRole(selectedUser!.id, selectedUser!.role)}
+                        variant="contained"
+                        disabled={loading}
+                    >
+                        {loading ? "Güncelleniyor..." : "Güncelle"}
                     </Button>
                 </DialogActions>
             </Dialog>

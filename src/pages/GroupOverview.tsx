@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Avatar,
     Badge,
@@ -33,121 +33,120 @@ import SendIcon from "@mui/icons-material/Send";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import EuroIcon from "@mui/icons-material/Euro";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import {useAuth} from "../hooks/useAuth";
+import {getUsersByGroupId} from "../services/user.service";
+import {getMonthlyPaymentsByUserId} from "../services/payment.service";
+import {type Announcement, createAnnouncement, getAnnouncementsByGroupId} from "../services/announcement.service";
+import type {User} from "../types/user";
+import {UserRole} from "../types/enums";
 
 const GroupOverview: React.FC = () => {
+    const {userProfile} = useAuth();
     const [searchTerm, setSearchTerm] = useState("");
     const [newMessage, setNewMessage] = useState("");
     const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
     const [inviteEmail, setInviteEmail] = useState("");
-
-    const groupInfo = {
-        name: "Ankara Şehir Hastanesi Kardiyoloji",
-        hospital: "Ankara Şehir Hastanesi",
-        branch: "Kardiyoloji",
-        totalMembers: 12,
-        totalBudget: 2850000,
+    const [groupMembers, setGroupMembers] = useState<User[]>([]);
+    const [groupInfo, setGroupInfo] = useState({
+        name: "",
+        hospital: "",
+        branch: "",
+        totalMembers: 0,
+        totalBudget: 0,
         monthlyTarget: 180000,
-        currentMonth: 156000,
-        averageShifts: 16
-    };
+        currentMonth: 0,
+        averageShifts: 0
+    });
+    const [groupMessages, setGroupMessages] = useState<Announcement[]>([]);
 
-    const groupMembers = [
-        {
-            id: 1,
-            name: "Prof. Dr. Ahmet Yılmaz",
-            title: "Prof. Dr.",
-            role: "Başhekim",
-            isOnline: true,
-            shiftsThisMonth: 18,
-            earnings: 45750,
-            joinDate: "2023-01-15",
-            lastActive: "Şimdi"
-        },
-        {
-            id: 2,
-            name: "Dr. Ayşe Kaya",
-            title: "Dr.",
-            role: "Doktor",
-            isOnline: false,
-            shiftsThisMonth: 16,
-            earnings: 42000,
-            joinDate: "2023-02-20",
-            lastActive: "2 saat önce"
-        },
-        {
-            id: 3,
-            name: "Doç. Dr. Mehmet Özkan",
-            title: "Doç. Dr.",
-            role: "Doktor",
-            isOnline: true,
-            shiftsThisMonth: 20,
-            earnings: 52500,
-            joinDate: "2023-01-10",
-            lastActive: "Şimdi"
-        },
-        {
-            id: 4,
-            name: "Dr. Fatma Demir",
-            title: "Dr.",
-            role: "Doktor",
-            isOnline: false,
-            shiftsThisMonth: 14,
-            earnings: 38250,
-            joinDate: "2023-03-05",
-            lastActive: "1 gün önce"
-        },
-        {
-            id: 5,
-            name: "Dr. Can Yıldız",
-            title: "Dr.",
-            role: "Doktor",
-            isOnline: true,
-            shiftsThisMonth: 15,
-            earnings: 41000,
-            joinDate: "2023-02-28",
-            lastActive: "5 dakika önce"
+    const loadGroupData = useCallback(async () => {
+        if (!userProfile?.groupId) return;
+
+        try {
+            // Grup üyelerini getir
+            const members = await getUsersByGroupId(userProfile.groupId);
+            setGroupMembers(members);
+
+            // Grup bilgilerini güncelle
+            if (members.length > 0) {
+                const firstMember = members[0];
+                setGroupInfo(prev => ({
+                    ...prev,
+                    name: `${firstMember.hospital} ${firstMember.department}`,
+                    hospital: firstMember.hospital,
+                    branch: firstMember.department,
+                    totalMembers: members.length
+                }));
+            }
+
+            // Grup istatistiklerini hesapla
+            let totalCurrentMonth = 0;
+            let totalShifts = 0;
+
+            for (const member of members) {
+                try {
+                    const payments = await getMonthlyPaymentsByUserId(Number(member.id));
+                    const currentMonthPayment = payments.find(p => p.month.startsWith('2025-07'));
+                    if (currentMonthPayment) {
+                        totalCurrentMonth += currentMonthPayment.netAmount;
+                        totalShifts += currentMonthPayment.totalShifts;
+                    }
+                } catch (error) {
+                    console.error(`Error loading payments for user ${member.id}:`, error);
+                }
+            }
+
+            setGroupInfo(prev => ({
+                ...prev,
+                currentMonth: totalCurrentMonth,
+                averageShifts: members.length > 0 ? Math.round(totalShifts / members.length) : 0,
+                totalBudget: totalCurrentMonth * 12 // Yıllık tahmini
+            }));
+
+        } catch (error) {
+            console.error('Error loading group data:', error);
         }
-    ];
+    }, [userProfile?.groupId]);
 
-    const groupMessages = [
-        {
-            id: 1,
-            sender: "Prof. Dr. Ahmet Yılmaz",
-            message: "Bu ay hedefimizi aştık, tebrikler herkese!",
-            timestamp: "2 saat önce",
-            isAdmin: true
-        },
-        {
-            id: 2,
-            sender: "Dr. Ayşe Kaya",
-            message: "Gelecek hafta için vardiya programı hazır mı?",
-            timestamp: "4 saat önce",
-            isAdmin: false
-        },
-        {
-            id: 3,
-            sender: "Doç. Dr. Mehmet Özkan",
-            message: "Yeni döner sermaye düzenlemeleri hakkında toplantı yapabiliriz",
-            timestamp: "1 gün önce",
-            isAdmin: false
-        },
-        {
-            id: 4,
-            sender: "Dr. Fatma Demir",
-            message: "Nöbet değişikliği için kimse müsait mi?",
-            timestamp: "2 gün önce",
-            isAdmin: false
+    const loadGroupMessages = useCallback(async () => {
+        if (!userProfile?.groupId) return;
+
+        try {
+            const messages = await getAnnouncementsByGroupId(userProfile.groupId.toString());
+            setGroupMessages(messages);
+        } catch (error) {
+            console.error('Error loading group messages:', error);
         }
-    ];
+    }, [userProfile?.groupId]);
 
+    useEffect(() => {
+        loadGroupData();
+        loadGroupMessages();
+    }, [loadGroupData, loadGroupMessages]);
+
+    // Arama filtresi
     const filteredMembers = groupMembers.filter(member =>
-        member.name.toLowerCase().includes(searchTerm.toLowerCase())
+        member.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.title.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const handleSendMessage = () => {
-        if (newMessage.trim()) {
-            // Add message logic here
-            setNewMessage("");
+    const handleSendMessage = async () => {
+        if (newMessage.trim() && userProfile?.groupId) {
+            try {
+                await createAnnouncement({
+                    groupId: userProfile.groupId.toString(),
+                    senderId: userProfile.id.toString(),
+                    senderName: userProfile.fullName,
+                    message: newMessage.trim(),
+                    isFromAdmin: userProfile.role === UserRole.ADMIN || userProfile.role === UserRole.HEAD_DOCTOR
+                });
+
+                setNewMessage("");
+                // Reload messages after sending
+                loadGroupMessages();
+            } catch (error) {
+                console.error('Error sending message:', error);
+            }
         }
     };
 
@@ -326,12 +325,15 @@ const GroupOverview: React.FC = () => {
                                                     >
                                                         <Avatar
                                                             sx={{
-                                                                backgroundColor: member.role === 'Başhekim' ? '#667eea' : '#10b981',
+                                                                backgroundColor: member.role === UserRole.HEAD_DOCTOR ? '#667eea' : '#10b981',
                                                                 width: 50,
                                                                 height: 50
                                                             }}
                                                         >
-                                                            {member.name.split(' ').map(n => n[0]).join('')}
+                                                            {(member.name || member.fullName) ?
+                                                                (member.name || member.fullName).split(' ').map((n: string) => n[0]).join('') :
+                                                                '?'
+                                                            }
                                                         </Avatar>
                                                     </Badge>
                                                 </ListItemAvatar>
@@ -339,9 +341,9 @@ const GroupOverview: React.FC = () => {
                                                     primary={
                                                         <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
                                                             <Typography variant="body1" sx={{fontWeight: "medium"}}>
-                                                                {member.name}
+                                                                {member.name || member.fullName}
                                                             </Typography>
-                                                            {member.role === 'Başhekim' && (
+                                                            {member.role === UserRole.HEAD_DOCTOR && (
                                                                 <Chip
                                                                     label="Başhekim"
                                                                     size="small"
@@ -354,11 +356,12 @@ const GroupOverview: React.FC = () => {
                                                     secondary={
                                                         <Box>
                                                             <Typography variant="body2" color="text.secondary">
-                                                                {member.title} • Son aktif: {member.lastActive}
+                                                                {member.title} • Son
+                                                                aktif: {member.lastActive || 'Bilinmiyor'}
                                                             </Typography>
                                                             <Typography variant="body2" color="text.secondary">
-                                                                Bu ay: {member.shiftsThisMonth} vardiya •
-                                                                ₺{member.earnings.toLocaleString()} kazanç
+                                                                Bu ay: {member.shiftsThisMonth || 0} vardiya •
+                                                                ₺{(member.earnings || 0).toLocaleString()} kazanç
                                                             </Typography>
                                                         </Box>
                                                     }
@@ -390,27 +393,34 @@ const GroupOverview: React.FC = () => {
                                             sx={{
                                                 p: 2,
                                                 mb: 2,
-                                                backgroundColor: message.isAdmin ? "#f3f4f6" : "white",
-                                                border: message.isAdmin ? "1px solid #e5e7eb" : "1px solid #f3f4f6"
+                                                backgroundColor: message.isFromAdmin ? "#f3f4f6" : "white",
+                                                border: message.isFromAdmin ? "1px solid #e5e7eb" : "1px solid #f3f4f6"
                                             }}
                                         >
-                                            <Typography variant="body2" sx={{fontWeight: "medium", mb: 1}}>
-                                                {message.sender}
-                                                {message.isAdmin && (
+                                            <Box sx={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: 1,
+                                                fontWeight: "medium",
+                                                mb: 1
+                                            }}>
+                                                <Typography variant="body2" component="span">
+                                                    {message.senderName}
+                                                </Typography>
+                                                {message.isFromAdmin && (
                                                     <Chip
                                                         label="Admin"
                                                         size="small"
                                                         color="primary"
                                                         variant="outlined"
-                                                        sx={{ml: 1}}
                                                     />
                                                 )}
-                                            </Typography>
+                                            </Box>
                                             <Typography variant="body2" sx={{mb: 1}}>
                                                 {message.message}
                                             </Typography>
                                             <Typography variant="caption" color="text.secondary">
-                                                {message.timestamp}
+                                                {message.createdAt.toLocaleString()}
                                             </Typography>
                                         </Paper>
                                     ))}

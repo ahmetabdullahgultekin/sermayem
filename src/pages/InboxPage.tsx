@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Avatar,
     Badge,
@@ -39,9 +39,13 @@ import InfoIcon from "@mui/icons-material/Info";
 import WorkIcon from "@mui/icons-material/Work";
 import PaymentIcon from "@mui/icons-material/Payment";
 import Grid from "@mui/material/Grid";
+import {useAuth} from "../hooks/useAuth";
+import {getNotificationsByUserId} from "../services/payment.service";
+import {collection, getDocs, orderBy, query, where} from 'firebase/firestore';
+import {db} from '../firebase/firebase';
 
 interface Message {
-    id: number;
+    id: string;
     sender: string;
     subject: string;
     message: string;
@@ -49,101 +53,72 @@ interface Message {
     isRead: boolean;
     type: string;
     priority: string;
-    avatar?: string;
 }
 
 const InboxPage: React.FC = () => {
+    const {userProfile} = useAuth();
+    const [filterType, setFilterType] = useState("all");
     const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [replyDialogOpen, setReplyDialogOpen] = useState(false);
-    const [filterType, setFilterType] = useState("all");
     const [replyText, setReplyText] = useState("");
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const messages = [
-        {
-            id: 1,
-            type: "approval",
-            priority: "high",
-            subject: "Temmuz Ayı Vardiya Onayı Gerekli",
-            sender: "Sistem",
-            senderRole: "Sistem",
-            timestamp: "2 saat önce",
-            isRead: false,
-            message: "Temmuz ayına ait 3 adet vardiya kaydınız onay bekliyor. Lütfen vardiyalarınızı kontrol edip onaylayın.",
-            content: "Temmuz ayına ait 3 adet vardiya kaydınız onay bekliyor. Lütfen vardiyalarınızı kontrol edip onaylayın.",
-            actionRequired: true,
-            actions: ["approve", "reject"]
-        },
-        {
-            id: 2,
-            type: "payment",
-            priority: "medium",
-            subject: "Haziran Ayı Ödemesi Hesabınıza Yatırıldı",
-            sender: "Finansman Departmanı",
-            senderRole: "Admin",
-            timestamp: "1 gün önce",
-            isRead: true,
-            message: "Haziran ayına ait ₺52.650 tutarındaki net ödemeniz hesabınıza yatırılmıştır. Detaylar için aylık kazanç raporunuzu inceleyebilirsiniz.",
-            content: "Haziran ayına ait ₺52.650 tutarındaki net ödemeniz hesabınıza yatırılmıştır. Detaylar için aylık kazanç raporunuzu inceleyebilirsiniz.",
-            actionRequired: false,
-            actions: []
-        },
-        {
-            id: 3,
-            type: "shift",
-            priority: "medium",
-            subject: "Vardiya Değişiklik Talebi",
-            sender: "Dr. Ayşe Kaya",
-            senderRole: "Doktor",
-            timestamp: "2 gün önce",
-            isRead: false,
-            message: "15 Temmuz gece vardiyamı sizinle değiştirmek istiyorum. 16 Temmuz gündüz vardiyasını karşılığında alabilirim.",
-            content: "15 Temmuz gece vardiyamı sizinle değiştirmek istiyorum. 16 Temmuz gündüz vardiyasını karşılığında alabilirim.",
-            actionRequired: true,
-            actions: ["approve", "reject", "reply"]
-        },
-        {
-            id: 4,
-            type: "announcement",
-            priority: "low",
-            subject: "Yeni Döner Sermaye Düzenlemeleri",
-            sender: "Prof. Dr. Mehmet Başhekim",
-            senderRole: "Başhekim",
-            timestamp: "3 gün önce",
-            isRead: true,
-            message: "Sağlık Bakanlığı'nın yeni döner sermaye düzenlemeleri hakkında bilgilendirme toplantısı 20 Temmuz Cumartesi günü saat 14:00'te yapılacaktır.",
-            content: "Sağlık Bakanlığı'nın yeni döner sermaye düzenlemeleri hakkında bilgilendirme toplantısı 20 Temmuz Cumartesi günü saat 14:00'te yapılacaktır.",
-            actionRequired: false,
-            actions: []
-        },
-        {
-            id: 5,
-            type: "group",
-            priority: "medium",
-            subject: "Grup Toplantısı Hatırlatması",
-            sender: "Kardiyoloji Grubu",
-            senderRole: "Grup",
-            timestamp: "1 hafta önce",
-            isRead: true,
-            message: "Bu ay grup toplantımız 25 Temmuz Perşembe günü saat 16:00'da yapılacaktır. Gündem: aylık performans değerlendirmesi ve Ağustos vardiya planlaması.",
-            content: "Bu ay grup toplantımız 25 Temmuz Perşembe günü saat 16:00'da yapılacaktır. Gündem: aylık performans değerlendirmesi ve Ağustos vardiya planlaması.",
-            actionRequired: false,
-            actions: []
-        },
-        {
-            id: 6,
-            type: "system",
-            priority: "high",
-            subject: "Profil Doğrulama Gerekli",
-            sender: "Sistem",
-            senderRole: "Sistem",
-            timestamp: "1 hafta önce",
-            isRead: false,
-            message: "Telefon numaranızın doğrulanması gerekiyor. SMS ile gönderilen doğrulama kodunu girerek işlemi tamamlayabilirsiniz.",
-            content: "Telefon numaranızın doğrulanması gerekiyor. SMS ile gönderilen doğrulama kodunu girerek işlemi tamamlayabilirsiniz.",
-            actionRequired: true,
-            actions: ["verify"]
+    const loadMessages = useCallback(async () => {
+        if (!userProfile?.id) return;
+
+        try {
+            setLoading(true);
+
+            // Kullanıcıya özel bildirimleri getir
+            const notifications = await getNotificationsByUserId(userProfile.id);
+
+            // Duyuruları da getir
+            const announcementsQuery = query(
+                collection(db, 'announcements'),
+                where('groupId', '==', userProfile.groupId || -1),
+                orderBy('createdAt', 'desc')
+            );
+            const announcementsSnapshot = await getDocs(announcementsQuery);
+
+            // Bildirimleri mesaj formatına dönüştür
+            const notificationMessages: Message[] = notifications.map(notification => ({
+                id: notification.id,
+                sender: "Sistem",
+                subject: notification.title,
+                message: notification.message,
+                timestamp: notification.createdAt.toLocaleDateString('tr-TR'),
+                isRead: notification.isRead,
+                type: notification.type,
+                priority: notification.type === 'payment' ? 'high' : 'normal'
+            }));
+
+            // Duyuruları mesaj formatına dönüştür
+            const announcementMessages: Message[] = announcementsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    sender: "Grup Yöneticisi",
+                    subject: data.title || "Grup Duyurusu",
+                    message: data.message,
+                    timestamp: data.createdAt?.toDate().toLocaleDateString('tr-TR') || '',
+                    isRead: false, // Duyurular için ayrı read tracking gerekir
+                    type: 'announcement',
+                    priority: data.isImportant ? 'high' : 'normal'
+                };
+            });
+
+            setMessages([...notificationMessages, ...announcementMessages]);
+        } catch (error) {
+            console.error('Error loading messages:', error);
+        } finally {
+            setLoading(false);
         }
-    ];
+    }, [userProfile?.id, userProfile?.groupId]);
+
+    useEffect(() => {
+        loadMessages();
+    }, [loadMessages]);
 
     const getMessageIcon = (type: string) => {
         switch (type) {
@@ -354,7 +329,7 @@ const InboxPage: React.FC = () => {
                                                 </ListItemAvatar>
                                                 <ListItemText
                                                     primary={
-                                                        <Box sx={{
+                                                        <Box component="div" sx={{
                                                             display: "flex",
                                                             alignItems: "center",
                                                             gap: 1,
@@ -362,6 +337,7 @@ const InboxPage: React.FC = () => {
                                                         }}>
                                                             <Typography
                                                                 variant="body1"
+                                                                component="span"
                                                                 sx={{
                                                                     fontWeight: !message.isRead ? "bold" : "normal",
                                                                     flexGrow: 1
@@ -385,12 +361,14 @@ const InboxPage: React.FC = () => {
                                                         </Box>
                                                     }
                                                     secondary={
-                                                        <Box>
+                                                        <Box component="div">
                                                             <Typography variant="body2" color="text.secondary"
+                                                                        component="div"
                                                                         sx={{mb: 0.5}}>
                                                                 {message.content.substring(0, 100)}...
                                                             </Typography>
-                                                            <Typography variant="caption" color="text.secondary">
+                                                            <Typography variant="caption" color="text.secondary"
+                                                                        component="div">
                                                                 {message.sender} • {message.timestamp}
                                                             </Typography>
                                                         </Box>

@@ -1,27 +1,28 @@
-import {addDoc, collection, doc, getDoc, getDocs, serverTimestamp, setDoc,} from "firebase/firestore";
+import {addDoc, collection, doc, getDoc, getDocs, serverTimestamp} from "firebase/firestore";
 import {db} from "./firebase";
-import type {User} from "firebase/auth";
-import type {UserProfile} from "../types/user";
+import type {User as FirebaseUser} from "firebase/auth";
+import type {User} from "../types/user";
 import type {Group} from "../types/group.ts";
 import type {Shift} from "../types/shift.ts";
 import type {DailyPayment} from "../types/payment.ts";
 
-// 🧑 Kullanıcı profili oluştur
-export const createUserProfile = async (user: User, data: Partial<UserProfile>) => {
-    const userRef = doc(db, "users", user.uid);
+// Import user service functions
+import {createUser, getUserByUid} from "../services/user.service";
 
-    await setDoc(userRef, {
-        email: user.email,
-        createdAt: serverTimestamp(),
-        ...data,
-    });
+// 🧑 Kullanıcı profili oluştur (deprecated - use createUser from user.service.ts)
+export const createUserProfile = async (user: FirebaseUser, data: Partial<User>) => {
+    // Redirect to new service
+    await createUser({
+        uid: user.uid,
+        email: user.email || "",
+        ...data
+    } as Omit<User, "createdAt">);
 };
 
-// 📄 Kullanıcı profili getir
+// 📄 Kullanıcı profili getir (deprecated - use getUserByUid from user.service.ts)
 export const getUserProfile = async (uid: string) => {
-    const userRef = doc(db, "users", uid);
-    const snapshot = await getDoc(userRef);
-    return snapshot.exists() ? snapshot.data() : null;
+    // Redirect to new service
+    return await getUserByUid(uid);
 };
 
 // 👥 Grup oluştur

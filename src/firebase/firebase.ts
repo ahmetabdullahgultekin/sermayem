@@ -1,8 +1,7 @@
 import {initializeApp} from "firebase/app";
 import {getAuth} from "firebase/auth";
 import {getFirestore} from "firebase/firestore";
-import {getStorage} from "firebase/storage";
-import {type Analytics, getAnalytics, isSupported} from "firebase/analytics";
+import {getAnalytics} from "firebase/analytics";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -21,26 +20,18 @@ const app = initializeApp(firebaseConfig);
 // Firebase servislerini dışa aktar
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
-// Analytics - async işlem için ayrı bir fonksiyon
-export let analytics: Analytics | null = null;
-
-// Analytics'i asenkron olarak başlat
-const initializeAnalytics = async () => {
+// Analytics'i sadece production'da başlat
+let analytics;
+if (typeof window !== 'undefined' && firebaseConfig.measurementId) {
     try {
-        if (await isSupported()) {
-            analytics = getAnalytics(app);
-            console.log("Firebase Analytics başlatıldı");
-        } else {
-            console.log("Firebase Analytics bu tarayıcıda desteklenmiyor");
-        }
+        analytics = getAnalytics(app);
+        console.log("Firebase Analytics başlatıldı");
     } catch (error) {
-        console.warn("Firebase Analytics başlatılamadı:", error);
+        console.warn("Analytics başlatılamadı:", error);
     }
-};
+}
 
-// Analytics'i başlat
-initializeAnalytics();
+export {analytics};
 
 export default app;

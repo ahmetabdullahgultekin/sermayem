@@ -22,3 +22,22 @@ export enum DeductionFrequency {
     MONTHLY = "MONTHLY",
     YEARLY = "YEARLY"
 }
+
+export enum ShiftSelectionMode {
+    SINGLE = "SINGLE",
+    MULTIPLE = "MULTIPLE"
+}
+
+export enum CalculationPeriod {
+    DAILY = "DAILY",
+    WEEKLY = "WEEKLY",
+    MONTHLY = "MONTHLY",
+    YEARLY = "YEARLY"
+}
+
+export enum RequestStatus {
+    PENDING = "PENDING",
+    APPROVED = "APPROVED",
+    REJECTED = "REJECTED",
+    CANCELLED = "CANCELLED"
+}

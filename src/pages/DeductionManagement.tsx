@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 import {
     Alert,
     Box,
@@ -38,6 +38,8 @@ import MoneyOffIcon from "@mui/icons-material/MoneyOff";
 import PercentIcon from "@mui/icons-material/Percent";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
+import {useAuth} from "../hooks/useAuth";
+import {getMonthlyPaymentsByUserId} from "../services/payment.service";
 
 interface Deduction {
     id: number;
@@ -54,6 +56,7 @@ interface Deduction {
 }
 
 const DeductionManagement: React.FC = () => {
+    const {userProfile} = useAuth();
     const [deductionDialogOpen, setDeductionDialogOpen] = useState(false);
     const [editingDeduction, setEditingDeduction] = useState<Deduction | null>(null);
     const [success, setSuccess] = useState("");
@@ -152,6 +155,9 @@ const DeductionManagement: React.FC = () => {
         appliesTo: "gross"
     });
 
+    const [currentMonthData, setCurrentMonthData] = useState<any>(null);
+    const [loading, setLoading] = useState(false);
+
     const deductionTypes = ["Vergi", "Sosyal Güvenlik", "Sigorta", "Diğer"];
     const calculationTypes = [
         {value: "percentage", label: "Yüzde (%)"},
@@ -167,6 +173,26 @@ const DeductionManagement: React.FC = () => {
         {value: "net", label: "Net Kazanç"},
         {value: "bonus", label: "Bonus Ödemeler"}
     ];
+
+    useEffect(() => {
+        loadCurrentMonthData();
+    }, []);
+
+    const loadCurrentMonthData = async () => {
+        if (!userProfile?.id) return;
+
+        try {
+            setLoading(true);
+            const payments = await getMonthlyPaymentsByUserId(userProfile.id);
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            const monthData = payments.find(p => p.month === currentMonth);
+            setCurrentMonthData(monthData);
+        } catch (error) {
+            console.error('Error loading current month data:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleAddDeduction = () => {
         setEditingDeduction(null);
@@ -277,12 +303,12 @@ const DeductionManagement: React.FC = () => {
     };
 
     const calculateTotalDeductions = () => {
-        const mockGrossSalary = 50000;
+        const grossSalary = currentMonthData?.grossAmount || 0;
         let totalDeductions = 0;
 
         deductions.filter(d => d.isActive).forEach(deduction => {
             if (deduction.calculationType === "percentage") {
-                totalDeductions += (mockGrossSalary * deduction.value) / 100;
+                totalDeductions += (grossSalary * deduction.value) / 100;
             } else {
                 totalDeductions += deduction.value;
             }
@@ -292,8 +318,8 @@ const DeductionManagement: React.FC = () => {
     };
 
     const totalDeductions = calculateTotalDeductions();
-    const mockGrossSalary = 50000;
-    const netSalary = mockGrossSalary - totalDeductions;
+    const grossSalary = currentMonthData?.grossAmount || 0;
+    const netSalary = grossSalary - totalDeductions;
 
     return (
         <>
@@ -346,7 +372,7 @@ const DeductionManagement: React.FC = () => {
                                         Brüt Maaş (Örnek)
                                     </Typography>
                                     <Typography variant="h4" sx={{fontWeight: "bold"}}>
-                                        ₺{mockGrossSalary.toLocaleString()}
+                                        ₺{grossSalary.toLocaleString()}
                                     </Typography>
                                 </CardContent>
                             </Card>
@@ -394,7 +420,7 @@ const DeductionManagement: React.FC = () => {
                                         Kesinti Oranı
                                     </Typography>
                                     <Typography variant="h4" sx={{fontWeight: "bold"}}>
-                                        %{((totalDeductions / mockGrossSalary) * 100).toFixed(1)}
+                                        %{((totalDeductions / grossSalary) * 100).toFixed(1)}
                                     </Typography>
                                 </CardContent>
                             </Card>
