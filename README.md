@@ -28,7 +28,7 @@ The repository is an early working frontend, not a finished product.
 
 Implemented in `apps/web`:
 
-- Email/password and Google sign-in through Firebase Authentication; registration also sends an email verification and writes a user profile document to Firestore (`apps/web/src/firebase/auth.ts`, `apps/web/src/pages/Register.tsx`).
+- Email/password and Google sign-in through Firebase Authentication; registration writes a user profile document to Firestore (`apps/web/src/pages/Register.tsx`).
 - Screens registered in `apps/web/src/routes/AppRoutes.tsx`: home, login, register, dashboard, profile, shift selection, daily earnings, monthly earnings, statistics, group overview, group settings, inbox, announcements, export and deduction management.
 - Firestore services for users, groups, shifts, payments and announcements (`apps/web/src/services`).
 - Role and title enums for `DOCTOR`, `HEAD_DOCTOR` and `ADMIN`, and deduction rules that can be a percentage or a fixed amount applied daily, monthly or yearly (`apps/web/src/types/enums.ts`).
