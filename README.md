@@ -4,7 +4,7 @@ Doner Sermaye Hesaplama Platformu -- Doktorlar Icin
 
 ## Why and who it is for
 
-A doner sermaye (revolving fund) pool is shared by the doctors of a hospital group, so each doctor needs to know what a shift is worth after deductions and how the month adds up. Sermayem keeps that calculation in one place: a group holds the fund and shift settings, deduction rules are applied to each calculated amount, and the app derives daily and monthly net earnings from them.
+A doner sermaye (revolving fund) pool is shared by the doctors of a hospital group, so each doctor needs to know what a shift is worth after deductions and how the month adds up. Sermayem keeps that information in one place: a group holds the fund and shift settings, daily calculations record base amounts and deductions, and the app presents daily and monthly net earnings from them.
 
 It is written for:
 
