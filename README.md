@@ -4,12 +4,12 @@ Doner Sermaye Hesaplama Platformu -- Doktorlar Icin
 
 ## Why and who it is for
 
-A doner sermaye (revolving fund) pool is shared by the doctors of a clinic group, so each doctor needs to know what a shift is worth after deductions and how the month adds up. Sermayem keeps that calculation in one place: a group holds the fund and its deduction rules, doctors book shifts from the group's shift list, and the app derives daily and monthly net earnings from them.
+A doner sermaye (revolving fund) pool is shared by the doctors of a hospital group, so each doctor needs to know what a shift is worth after deductions and how the month adds up. Sermayem keeps that calculation in one place: a group holds the fund and shift settings, deduction rules are applied to each calculated amount, and the app derives daily and monthly net earnings from them.
 
 It is written for:
 
 - **Doctors** who book shifts and follow their own daily and monthly earnings.
-- **Head doctors and clinic administrators** who run a group, its members, its shifts and its deduction rules.
+- **Head doctors and hospital administrators** who run a group, its members, its shifts and its deduction rules.
 
 ## Modules
 
@@ -31,7 +31,7 @@ Implemented in `apps/web`:
 - Email/password and Google sign-in through Firebase Authentication; registration writes a user profile document to Firestore (`apps/web/src/pages/Register.tsx`).
 - Screens registered in `apps/web/src/routes/AppRoutes.tsx`: home, login, register, dashboard, profile, shift selection, daily earnings, monthly earnings, statistics, group overview, group settings, inbox, announcements, export and deduction management.
 - Firestore services for users, groups, shifts, payments and announcements (`apps/web/src/services`).
-- Role and title enums for `DOCTOR`, `HEAD_DOCTOR` and `ADMIN`, and deduction rules that can be a percentage or a fixed amount applied daily, monthly or yearly (`apps/web/src/types/enums.ts`).
+- Data model enums for the roles `DOCTOR`, `HEAD_DOCTOR` and `ADMIN`, academic titles, and deduction rules expressed as a percentage or a fixed amount with a daily, monthly or yearly frequency (`apps/web/src/types/enums.ts`).
 - A statistics screen that exports its report as a JSON file (`apps/web/src/pages/Statistics.tsx`).
 
 Known gaps, visible in the code:
