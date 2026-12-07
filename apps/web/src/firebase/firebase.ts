@@ -14,6 +14,13 @@ const firebaseConfig = {
     measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
 
+const missingKeys = Object.entries(firebaseConfig)
+    .filter(([key, value]) => key !== "measurementId" && !value)
+    .map(([key]) => key);
+if (missingKeys.length > 0) {
+    throw new Error(`Missing Firebase config (set the VITE_FIREBASE_* variables in apps/web/.env): ${missingKeys.join(", ")}`);
+}
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
