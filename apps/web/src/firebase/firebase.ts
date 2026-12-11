@@ -5,14 +5,21 @@ import {getAnalytics} from "firebase/analytics";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-    apiKey: "AIzaSyDyrcUo3pLqLGJ0nMxHslTxFk1l38C4ALM",
-    authDomain: "sermaye-15930.firebaseapp.com",
-    projectId: "sermaye-15930",
-    storageBucket: "sermaye-15930.firebasestorage.app",
-    messagingSenderId: "797269228262",
-    appId: "1:797269228262:web:985c9ef4bc6fefe717d927",
-    measurementId: "G-327PWC98WP"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
+
+const missingKeys = Object.entries(firebaseConfig)
+    .filter(([key, value]) => key !== "measurementId" && !value)
+    .map(([key]) => key);
+if (missingKeys.length > 0) {
+    throw new Error(`Missing Firebase config (set the VITE_FIREBASE_* variables in apps/web/.env): ${missingKeys.join(", ")}`);
+}
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
